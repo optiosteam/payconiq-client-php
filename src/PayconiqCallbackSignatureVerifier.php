@@ -77,11 +77,17 @@ class PayconiqCallbackSignatureVerifier
         return true === $this->useProd ? self::CERTIFICATES_PRODUCTION_URL : self::CERTIFICATES_STAGING_URL;
     }
 
+    /**
+     * @param int|null $signature Unused: it never returned the verified signature's index to the caller.
+     *                            Kept for backward compatibility.
+     *
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     */
     public function isValid(string $token, ?string $payload = null, ?int $signature = 0): bool
     {
         try {
             $token = self::normalizeEcdsaSigIfNeeded($token, 32);
-            $this->jwsLoader->loadAndVerifyWithKeySet($token, $this->getJWKSet(), $signature, $payload);
+            $this->jwsLoader->loadAndVerify($token, $this->getJWKSet(), $payload);
         } catch (\Throwable $e) {
             return false;
         }
@@ -90,13 +96,18 @@ class PayconiqCallbackSignatureVerifier
     }
 
     /**
+     * @param int|null $signature Unused: it never returned the verified signature's index to the caller.
+     *                            Kept for backward compatibility.
+     *
      * @throws PayconiqCallbackSignatureVerificationException
+     *
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function loadAndVerifyJWS(string $token, ?string $payload = null, ?int $signature = 0): JWS
     {
         try {
             $token = self::normalizeEcdsaSigIfNeeded($token, 32);
-            return $this->jwsLoader->loadAndVerifyWithKeySet($token, $this->getJWKSet(), $signature, $payload);
+            return $this->jwsLoader->loadAndVerify($token, $this->getJWKSet(), $payload)->getJws();
         } catch (\Throwable $e) {
             throw new PayconiqCallbackSignatureVerificationException(
                 $this->useProd,

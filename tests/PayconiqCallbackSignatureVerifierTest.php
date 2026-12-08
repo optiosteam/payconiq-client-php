@@ -3,9 +3,11 @@
 namespace Tests\Optios\Payconiq;
 
 use GuzzleHttp\Client;
+use Jose\Component\Core\JWK;
 use Jose\Component\Core\JWKSet;
 use Jose\Component\Signature\JWS;
 use Jose\Component\Signature\JWSLoader;
+use Jose\Component\Signature\LoadingResult;
 use Optios\Payconiq\Exception\PayconiqCallbackSignatureVerificationException;
 use Optios\Payconiq\PayconiqCallbackSignatureVerifier;
 use PHPUnit\Framework\TestCase;
@@ -44,7 +46,6 @@ class PayconiqCallbackSignatureVerifierTest extends TestCase
         // Ideally this should be refactored to DI.
         $class = new \ReflectionClass(PayconiqCallbackSignatureVerifier::class);
         $property = $class->getProperty('jwsLoader');
-        $property->setAccessible(true);
         $property->setValue($this->payconiqCallbackSignatureVerifier, $this->jwsLoader);
     }
 
@@ -62,8 +63,9 @@ class PayconiqCallbackSignatureVerifierTest extends TestCase
 
         $this->jwsLoader
             ->expects($this->once())
-            ->method('loadAndVerifyWithKeySet')
-            ->with('some-token', JWKSet::createFromJson($jwkSetJson), 0, null);
+            ->method('loadAndVerify')
+            ->with('some-token', JWKSet::createFromJson($jwkSetJson), null)
+            ->willReturn($this->loadingResult(new JWS('the-payload', 'encoded-payload')));
 
         $this->assertTrue($this->payconiqCallbackSignatureVerifier->isValid('some-token'));
     }
@@ -82,8 +84,8 @@ class PayconiqCallbackSignatureVerifierTest extends TestCase
 
         $this->jwsLoader
             ->expects($this->once())
-            ->method('loadAndVerifyWithKeySet')
-            ->with('some-token', JWKSet::createFromJson($jwkSetJson), 0, null)
+            ->method('loadAndVerify')
+            ->with('some-token', JWKSet::createFromJson($jwkSetJson), null)
             ->willThrowException(new \Exception('Unable to load and verify the token.'));
 
         $this->assertFalse($this->payconiqCallbackSignatureVerifier->isValid('some-token'));
@@ -103,9 +105,9 @@ class PayconiqCallbackSignatureVerifierTest extends TestCase
 
         $this->jwsLoader
             ->expects($this->once())
-            ->method('loadAndVerifyWithKeySet')
-            ->with('some-token', JWKSet::createFromJson($jwkSetJson), 0, null)
-            ->willReturn(new JWS('the-payload', 'encoded-payload'));
+            ->method('loadAndVerify')
+            ->with('some-token', JWKSet::createFromJson($jwkSetJson), null)
+            ->willReturn($this->loadingResult(new JWS('the-payload', 'encoded-payload')));
 
         $this->assertInstanceOf(
             JWS::class,
@@ -127,8 +129,8 @@ class PayconiqCallbackSignatureVerifierTest extends TestCase
 
         $this->jwsLoader
             ->expects($this->once())
-            ->method('loadAndVerifyWithKeySet')
-            ->with('some-token', JWKSet::createFromJson($jwkSetJson), 0, null)
+            ->method('loadAndVerify')
+            ->with('some-token', JWKSet::createFromJson($jwkSetJson), null)
             ->willThrowException(new \Exception('Unable to load and verify the token.'));
 
         $this->expectException(PayconiqCallbackSignatureVerificationException::class);
@@ -139,5 +141,10 @@ class PayconiqCallbackSignatureVerifierTest extends TestCase
         //phpcs:enable
 
         $this->payconiqCallbackSignatureVerifier->loadAndVerifyJWS('some-token');
+    }
+
+    private function loadingResult(JWS $jws): LoadingResult
+    {
+        return new LoadingResult($jws, 0, new JWK(['kty' => 'EC']));
     }
 }
