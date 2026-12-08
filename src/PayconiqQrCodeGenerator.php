@@ -89,8 +89,6 @@ class PayconiqQrCodeGenerator
      * - Top up (https://docs.bancontactpro.com/guides/online/topup052025v4)
      *
      * @param QrImageColor $color Deprecated since 2.3 and will be removed in 3.0
-     *
-     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
      */
     public static function generateQRCodeWithMetadata(
         string $paymentProfileId,
@@ -107,6 +105,27 @@ class PayconiqQrCodeGenerator
 
         $payloadUri = Http::new(self::LOCATION_URL_SCHEME_METADATA . $paymentProfileId);
 
+        $query = self::metadataQuery($description, $amount, $reference);
+        if (false === empty($query)) {
+            $payloadUri = Modifier::wrap($payloadUri)->mergeQueryParameters($query)->unwrap();
+        }
+
+        $uri = Modifier::wrap(Http::new(self::QRCODE_GENERATOR_URL))
+            ->mergeQueryParameters(['c' => (string) $payloadUri])
+            ->unwrap();
+
+        return self::addImageParameters((string) $uri, $format, $size, $color);
+    }
+
+    /**
+     * @return array<string, string|int> the D (description), A (amount) and R (reference) parameters that are set
+     *
+     * @throws \InvalidArgumentException
+     *
+     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+     */
+    private static function metadataQuery(?string $description, ?int $amount, ?string $reference): array
+    {
         $query = [];
         if (null !== $description && $description !== '') {
             if (strlen($description) > 35) {
@@ -132,15 +151,7 @@ class PayconiqQrCodeGenerator
             $query['R'] = $reference;
         }
 
-        if (false === empty($query)) {
-            $payloadUri = Modifier::wrap($payloadUri)->mergeQueryParameters($query)->unwrap();
-        }
-
-        $uri = Modifier::wrap(Http::new(self::QRCODE_GENERATOR_URL))
-            ->mergeQueryParameters(['c' => (string) $payloadUri])
-            ->unwrap();
-
-        return self::addImageParameters((string) $uri, $format, $size, $color);
+        return $query;
     }
 
     /**
