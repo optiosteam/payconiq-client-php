@@ -76,6 +76,56 @@ class PayconiqCallbackSignatureVerifierSignedTokenTest extends TestCase
         $this->assertFalse($this->verifier()->isValid($token, self::PAYLOAD));
     }
 
+    public function testWithoutSignatureArgumentNoDeprecation(): void
+    {
+        $token = $this->signedToken();
+
+        $deprecations = $this->deprecationsDuring(function () use ($token) {
+            $this->verifier()->isValid($token, self::PAYLOAD);
+            $this->verifier()->loadAndVerifyJWS($token, self::PAYLOAD);
+            $this->verifier()->isValid($token, payload: self::PAYLOAD);
+        });
+
+        $this->assertSame([], $deprecations);
+    }
+
+    public function testSignatureArgumentIsDeprecated(): void
+    {
+        $token = $this->signedToken();
+
+        $deprecations = $this->deprecationsDuring(function () use ($token) {
+            $this->assertTrue($this->verifier()->isValid($token, self::PAYLOAD, 0));
+            $this->assertTrue($this->verifier()->isValid($token, signature: 5, payload: self::PAYLOAD));
+            $this->verifier()->loadAndVerifyJWS($token, self::PAYLOAD, 0);
+        });
+
+        $message = 'Since 2.3, passing $signature to %s() is deprecated: it has no effect and is removed in 3.0.';
+        $isValid = sprintf($message, PayconiqCallbackSignatureVerifier::class . '::isValid');
+        $loadAndVerifyJws = sprintf($message, PayconiqCallbackSignatureVerifier::class . '::loadAndVerifyJWS');
+        $this->assertSame([$isValid, $isValid, $loadAndVerifyJws], $deprecations);
+    }
+
+    /**
+     * @return list<string> the E_USER_DEPRECATED messages raised while running $callback, silenced ones included
+     */
+    private function deprecationsDuring(callable $callback): array
+    {
+        $deprecations = [];
+        set_error_handler(function (int $level, string $message) use (&$deprecations) {
+            $deprecations[] = $message;
+
+            return true;
+        }, E_USER_DEPRECATED);
+
+        try {
+            $callback();
+        } finally {
+            restore_error_handler();
+        }
+
+        return $deprecations;
+    }
+
     private function verifier(): PayconiqCallbackSignatureVerifier
     {
         $jwks = json_encode(new JWKSet([$this->key->toPublic()]));

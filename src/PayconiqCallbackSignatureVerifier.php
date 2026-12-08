@@ -78,13 +78,16 @@ class PayconiqCallbackSignatureVerifier
     }
 
     /**
-     * @param int|null $signature Unused: it never returned the verified signature's index to the caller.
-     *                            Kept for backward compatibility.
+     * @param int|null $signature Deprecated since 2.3 and will be removed in 3.0
      *
      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function isValid(string $token, ?string $payload = null, ?int $signature = 0): bool
     {
+        if (func_num_args() > 2) {
+            self::deprecateSignatureArgument(__METHOD__);
+        }
+
         try {
             $token = self::normalizeEcdsaSigIfNeeded($token, 32);
             $this->jwsLoader->loadAndVerify($token, $this->getJWKSet(), $payload);
@@ -96,8 +99,7 @@ class PayconiqCallbackSignatureVerifier
     }
 
     /**
-     * @param int|null $signature Unused: it never returned the verified signature's index to the caller.
-     *                            Kept for backward compatibility.
+     * @param int|null $signature Deprecated since 2.3 and will be removed in 3.0
      *
      * @throws PayconiqCallbackSignatureVerificationException
      *
@@ -105,6 +107,10 @@ class PayconiqCallbackSignatureVerifier
      */
     public function loadAndVerifyJWS(string $token, ?string $payload = null, ?int $signature = 0): JWS
     {
+        if (func_num_args() > 2) {
+            self::deprecateSignatureArgument(__METHOD__);
+        }
+
         try {
             $token = self::normalizeEcdsaSigIfNeeded($token, 32);
             return $this->jwsLoader->loadAndVerify($token, $this->getJWKSet(), $payload)->getJws();
@@ -116,6 +122,20 @@ class PayconiqCallbackSignatureVerifier
                 $e,
             );
         }
+    }
+
+    /**
+     * Silenced, as Symfony and web-token do: error handlers still log it, but it is not displayed.
+     */
+    private static function deprecateSignatureArgument(string $method): void
+    {
+        @trigger_error(
+            sprintf(
+                'Since 2.3, passing $signature to %s() is deprecated: it has no effect and is removed in 3.0.',
+                $method,
+            ),
+            E_USER_DEPRECATED,
+        );
     }
 
     /**
