@@ -57,6 +57,22 @@ class PayconiqCallbackSignatureVerifierSignedTokenTest extends TestCase
         $this->assertTrue($this->verifier()->isValid($token, self::PAYLOAD));
     }
 
+    public function testDerEncodedSignatureWithShortRAndS(): void
+    {
+        // About 1 signature in 128 has an r or s below 2^248, which DER stores in 31 bytes or fewer.
+        $token = null;
+        for ($i = 0; $i < 5000 && null === $token; ++$i) {
+            $candidate = $this->signedToken();
+            $raw = $this->rawSignature($candidate);
+            if ("\0" === $raw[0] || "\0" === $raw[32]) {
+                $token = $candidate;
+            }
+        }
+        $this->assertNotNull($token, 'No signature with a short r or s found');
+
+        $this->assertTrue($this->verifier()->isValid($this->withDerEncodedSignature($token), self::PAYLOAD));
+    }
+
     public function testTamperedPayload(): void
     {
         $this->assertFalse($this->verifier()->isValid($this->signedToken(), '{"paymentId":"abc","status":"FAILED"}'));
@@ -170,10 +186,15 @@ class PayconiqCallbackSignatureVerifierSignedTokenTest extends TestCase
         return (new CompactSerializer())->serialize($jws, 0);
     }
 
+    private function rawSignature(string $token): string
+    {
+        return base64_decode(strtr(explode('.', $token)[2], '-_', '+/'));
+    }
+
     private function withDerEncodedSignature(string $token): string
     {
-        [$header, $payload, $signature] = explode('.', $token);
-        $raw = base64_decode(strtr($signature, '-_', '+/'));
+        [$header, $payload] = explode('.', $token);
+        $raw = $this->rawSignature($token);
         $der = ASN1::save(new BigInteger(substr($raw, 0, 32), 256), new BigInteger(substr($raw, 32), 256));
 
         return $header . '.' . $payload . '.' . rtrim(strtr(base64_encode($der), '+/', '-_'), '=');
