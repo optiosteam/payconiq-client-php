@@ -14,17 +14,17 @@ class PayconiqQrCodeGenerator
 {
     public const QRCODE_GENERATOR_URL = 'https://qrcodegenerator.api.bancontact.net/qrcode';
 
-    public const LOCATION_URL_SCHEME_STATIC = 'https://payconiq.com/l/1/';
-    public const LOCATION_URL_SCHEME_METADATA = 'https://payconiq.com/t/1/';
+    public const LOCATION_URL_SCHEME_STATIC = 'https://pay.bancontact.net/l/1/';
+    public const LOCATION_URL_SCHEME_METADATA = 'https://pay.bancontact.net/t/1/';
 
     /**
      * Used for customizing QR links returned in the Payment.
      * Optios\Payconiq\Resource\Payment\Payment->getQrLink()
-     * e.g. https://portal.payconiq.com/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fpay%2F2%2F38e150xxxxxxxxxxa0efe45
+     * e.g. https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F38e150xxxxxxxxxxa0efe45
      *
      * Used for:
-     * - Terminal & Display (https://developer.payconiq.com/online-payments-dock/#payconiq-instore-v3-terminal-display)
-     * - Custom Online (https://developer.payconiq.com/online-payments-dock/#payconiq-online-v3-custom-online)
+     * - On a display (https://docs.bancontactpro.com/guides/instore/ondisplay052025v4)
+     * - Online sales (https://docs.bancontactpro.com/guides/online/onlinesales)
      */
     public static function customizePaymentQrLink(
         string $qrLink,
@@ -43,7 +43,7 @@ class PayconiqQrCodeGenerator
 
     /**
      * Used for:
-     * - Static QR Sticker (https://developer.payconiq.com/online-payments-dock/#payconiq-instore-v3-static-qr-sticker)
+     * - Static QR code (https://docs.bancontactpro.com/guides/instore/staticqr052025v4)
      */
     public static function generateStaticQRCodeLink(
         string $paymentProfileId,
@@ -63,9 +63,9 @@ class PayconiqQrCodeGenerator
 
     /**
      * Used for:
-     * - Receipt (https://developer.payconiq.com/online-payments-dock/#payconiq-instore-v3-receipt)
-     * - Invoice (https://developer.payconiq.com/online-payments-dock/#payconiq-invoice-v3-invoice)
-     * - Top-up (https://developer.payconiq.com/online-payments-dock/#payconiq-online-v3-top-up)
+     * - On a receipt (https://docs.bancontactpro.com/guides/instore/receipt052025v4)
+     * - Invoice (https://docs.bancontactpro.com/guides/invoice/invoice052025v4)
+     * - Top up (https://docs.bancontactpro.com/guides/online/topup052025v4)
      *
      * @SuppressWarnings(PHPMD.CyclomaticComplexity)
      */

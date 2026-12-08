@@ -15,7 +15,7 @@ use Optios\Payconiq\PayconiqQrCodeGenerator;
 //Example 1: customized QR code (defaults are PNG, SMALL, MAGENTO)
 
 //e.g. coming from Optios\Payconiq\Resource\Payment\Payment->getQrLink()
-$qrLink = 'https://portal.payconiq.com/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fpay%2F2%2F73a222xxxxxxxxx00964';
+$qrLink = 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F73a222xxxxxxxxx00964';
 $customizedQRLink  = PayconiqQrCodeGenerator::customizePaymentQrLink(
     $qrLink,
     QrImageFormat::PNG,

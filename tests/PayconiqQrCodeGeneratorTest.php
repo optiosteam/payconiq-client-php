@@ -28,7 +28,7 @@ class PayconiqQrCodeGeneratorTest extends TestCase
     public static function getCustomizePaymentQrLinkData(): array
     {
         //phpcs:disable
-        $qrLink = 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fpay%2F2%2F73a222957726d63d26400964';
+        $qrLink = 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F73a222957726d63d26400964';
 
         return [
             'Customize - Default' => [
@@ -38,7 +38,7 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'size' => QrImageSize::SMALL,
                     'color' => QrImageColor::MAGENTA,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fpay%2F2%2F73a222957726d63d26400964&f=PNG&s=S&cl=magenta',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F73a222957726d63d26400964&f=PNG&s=S&cl=magenta',
             ],
             'Customize - SVG Medium Black' => [
                 'data' => [
@@ -47,7 +47,7 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'size' => QrImageSize::MEDIUM,
                     'color' => QrImageColor::BLACK,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fpay%2F2%2F73a222957726d63d26400964&f=SVG&s=M&cl=black',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F73a222957726d63d26400964&f=SVG&s=M&cl=black',
             ],
             'Customize - PNG Large Magenta' => [
                 'data' => [
@@ -56,7 +56,7 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'size' => QrImageSize::LARGE,
                     'color' => QrImageColor::MAGENTA,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fpay%2F2%2F73a222957726d63d26400964&f=PNG&s=L&cl=magenta',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F73a222957726d63d26400964&f=PNG&s=L&cl=magenta',
             ],
         ];
         //phpcs:enable
@@ -92,7 +92,7 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'size' => QrImageSize::SMALL,
                     'color' => QrImageColor::MAGENTA,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fl%2F1%2Fabc123%2FPOS0001&f=PNG&s=S&cl=magenta',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fl%2F1%2Fabc123%2FPOS0001&f=PNG&s=S&cl=magenta',
             ],
             'Static - SVG Medium Black' => [
                 'data' => [
@@ -102,7 +102,7 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'size' => QrImageSize::MEDIUM,
                     'color' => QrImageColor::BLACK,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fl%2F1%2Fabc123%2FPOS0001&f=SVG&s=M&cl=black',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fl%2F1%2Fabc123%2FPOS0001&f=SVG&s=M&cl=black',
             ],
             'Static - PNG Large Magenta' => [
                 'data' => [
@@ -112,7 +112,7 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'size' => QrImageSize::LARGE,
                     'color' => QrImageColor::MAGENTA,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fl%2F1%2Fabc123%2FPOS0001&f=PNG&s=L&cl=magenta',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fl%2F1%2Fabc123%2FPOS0001&f=PNG&s=L&cl=magenta',
             ],
         ];
         //phpcs:enable
@@ -155,7 +155,7 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'size' => QrImageSize::SMALL,
                     'color' => QrImageColor::MAGENTA,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Ft%2F1%2Fabc123%3FA%3D1000%26R%3D%2523123.abc%2521%2540&f=PNG&s=S&cl=magenta',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Ft%2F1%2Fabc123%3FA%3D1000%26R%3D%2523123.abc%2521%2540&f=PNG&s=S&cl=magenta',
             ],
             'Metadata - SVG Medium Black with Description, Amount and Reference' => [
                 'data' => [
@@ -167,7 +167,7 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'size' => QrImageSize::MEDIUM,
                     'color' => QrImageColor::BLACK,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Ft%2F1%2Fabc123%3FD%3Dplease%2520pay%2520me%26A%3D1000%26R%3D%2523123.abc%2521%2540--%2525123--&f=SVG&s=M&cl=black',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Ft%2F1%2Fabc123%3FD%3Dplease%2520pay%2520me%26A%3D1000%26R%3D%2523123.abc%2521%2540--%2525123--&f=SVG&s=M&cl=black',
             ],
             'Metadata - PNG Large Magenta with Amount' => [
                 'data' => [
@@ -179,7 +179,7 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'size' => QrImageSize::LARGE,
                     'color' => QrImageColor::MAGENTA,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Ft%2F1%2Fabc123%3FA%3D9900&f=PNG&s=L&cl=magenta',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Ft%2F1%2Fabc123%3FA%3D9900&f=PNG&s=L&cl=magenta',
             ],
             'Metadata - Expect Exception for too long description' => [
                 'data' => [
