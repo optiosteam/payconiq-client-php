@@ -14,4 +14,6 @@ enum PaymentStatus: string
     case FAILED = 'FAILED';
     case CANCELLED = 'CANCELLED';
     case EXPIRED = 'EXPIRED';
+    case PENDING_MERCHANT_ACKNOWLEDGEMENT = 'PENDING_MERCHANT_ACKNOWLEDGEMENT';
+    case VOIDED = 'VOIDED';
 }

@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Optios\Payconiq\Request;
 
 use Carbon\CarbonImmutable;
+use DateTimeInterface;
 use Optios\Payconiq\Enum\PaymentStatus;
 
 final class SearchPayments
 {
     private const SEARCH_DATE_FORMAT = 'Y-m-d\TH:i:s.v\Z';
 
-    private readonly CarbonImmutable $from;
+    private CarbonImmutable $from;
     private ?CarbonImmutable $to = null;
     /**
      * @var array<PaymentStatus>
@@ -19,7 +20,7 @@ final class SearchPayments
     private array $paymentStatuses = [];
     private ?string $reference = null;
 
-    public function __construct(\DateTimeInterface $from)
+    public function __construct(DateTimeInterface $from)
     {
         $this->setFrom($from);
     }
@@ -30,18 +31,18 @@ final class SearchPayments
             'from' => $this->from->format(self::SEARCH_DATE_FORMAT),
         ];
 
-        if (null !== $this->to) {
+        if ($this->to !== null) {
             $array['to'] = $this->to->format(self::SEARCH_DATE_FORMAT);
         }
 
-        if (false === empty($this->paymentStatuses)) {
+        if ($this->paymentStatuses !== []) {
             $array['paymentStatuses'] = array_map(
                 callback: static fn(PaymentStatus $status) => $status->value,
                 array: $this->paymentStatuses,
             );
         }
 
-        if (null !== $this->reference && '' !== $this->reference) {
+        if ($this->reference !== null && $this->reference !== '') {
             $array['reference'] = $this->reference;
         }
 
@@ -53,9 +54,9 @@ final class SearchPayments
         return $this->from;
     }
 
-    public function setFrom(\DateTimeInterface $from): self
+    public function setFrom(DateTimeInterface $from): self
     {
-        if (false === $from instanceof CarbonImmutable) {
+        if (($from instanceof CarbonImmutable) === false) {
             $from = new CarbonImmutable($from);
         }
 
@@ -69,15 +70,15 @@ final class SearchPayments
         return $this->to;
     }
 
-    public function setTo(?\DateTimeInterface $to): self
+    public function setTo(?DateTimeInterface $to): self
     {
-        if (null === $to) {
+        if ($to === null) {
             $this->to = null;
 
             return $this;
         }
 
-        if (false === $to instanceof CarbonImmutable) {
+        if (($to instanceof CarbonImmutable) === false) {
             $to = new CarbonImmutable($to);
         }
 

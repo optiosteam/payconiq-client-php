@@ -31,6 +31,7 @@ use phpseclib3\Crypt\EC\Formats\Signature\IEEE as EcdsaP1363;
 use Symfony\Component\Cache\Adapter\AdapterInterface;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Contracts\Cache\ItemInterface;
+use Throwable;
 
 /**
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
@@ -54,14 +55,14 @@ class PayconiqCallbackSignatureVerifier
         ?AdapterInterface $cache = null,
         bool $useProd = true,
     ) {
-        if (null === $httpClient) {
+        if ($httpClient === null) {
             $httpClient = new Client([
                 RequestOptions::TIMEOUT => self::TIMEOUT,
                 RequestOptions::CONNECT_TIMEOUT => self::CONNECT_TIMEOUT,
             ]);
         }
 
-        if (null === $cache) {
+        if ($cache === null) {
             $cache = new FilesystemAdapter();
         }
 
@@ -74,7 +75,7 @@ class PayconiqCallbackSignatureVerifier
 
     private function getCertificatesUrl(): string
     {
-        return true === $this->useProd ? self::CERTIFICATES_PRODUCTION_URL : self::CERTIFICATES_STAGING_URL;
+        return $this->useProd === true ? self::CERTIFICATES_PRODUCTION_URL : self::CERTIFICATES_STAGING_URL;
     }
 
     /**
@@ -89,9 +90,8 @@ class PayconiqCallbackSignatureVerifier
         }
 
         try {
-            $token = self::normalizeEcdsaSigIfNeeded($token, 32);
-            $this->jwsLoader->loadAndVerify($token, $this->getJWKSet(), $payload);
-        } catch (\Throwable $e) {
+            $this->loadAndVerify($token, $payload);
+        } catch (Throwable $e) {
             return false;
         }
 
@@ -112,9 +112,8 @@ class PayconiqCallbackSignatureVerifier
         }
 
         try {
-            $token = self::normalizeEcdsaSigIfNeeded($token, 32);
-            return $this->jwsLoader->loadAndVerify($token, $this->getJWKSet(), $payload)->getJws();
-        } catch (\Throwable $e) {
+            return $this->loadAndVerify($token, $payload);
+        } catch (Throwable $e) {
             throw new PayconiqCallbackSignatureVerificationException(
                 $this->useProd,
                 sprintf('Something went wrong while loading and verifying the JWS. Error: %s', $e->getMessage()),
@@ -122,6 +121,13 @@ class PayconiqCallbackSignatureVerifier
                 $e,
             );
         }
+    }
+
+    private function loadAndVerify(string $token, ?string $payload): JWS
+    {
+        $token = self::normalizeEcdsaSigIfNeeded($token, 32);
+
+        return $this->jwsLoader->loadAndVerify($token, $this->getJWKSet(self::keyId($token)), $payload)->getJws();
     }
 
     /**
@@ -139,9 +145,43 @@ class PayconiqCallbackSignatureVerifier
     }
 
     /**
+     * Bancontact may rotate its keys without notice, so a token with a key ID that is not in the cached key set
+     * fetches the key set again.
+     *
      * @throws PayconiqJWKSetException
      */
-    private function getJWKSet(): JWKSet
+    private function getJWKSet(?string $keyId): JWKSet
+    {
+        $jwkSet = $this->fetchJWKSet(refresh: false);
+        if ($keyId === null || $jwkSet->has($keyId) === true || $this->claimJWKSetRefetch() === false) {
+            return $jwkSet;
+        }
+
+        return $this->fetchJWKSet(refresh: true);
+    }
+
+    /**
+     * Whether the key set may be fetched again, which is at most once every 5 minutes, so tokens with unknown
+     * key IDs cannot flood the key server. A true result starts the 5 minutes.
+     */
+    private function claimJWKSetRefetch(): bool
+    {
+        $item = $this->cache->getItem('payconiq_certificates_refetched_' . md5($this->getCertificatesUrl()));
+        if ($item->isHit() === true) {
+            return false;
+        }
+
+        $this->cache->save($item->set(true)->expiresAfter(CarbonInterval::minutes(5)));
+
+        return true;
+    }
+
+    /**
+     * @param bool $refresh fetch the key set even when it is cached
+     *
+     * @throws PayconiqJWKSetException
+     */
+    private function fetchJWKSet(bool $refresh): JWKSet
     {
         try {
             $url = $this->getCertificatesUrl();
@@ -153,13 +193,18 @@ class PayconiqCallbackSignatureVerifier
                     $item->expiresAfter(CarbonInterval::hour(12));
 
                     $response = $this->httpClient->get($url);
+                    $json = $response->getBody()->getContents();
+                    // parsed here, so an invalid response throws and is not cached
+                    JWKSet::createFromJson($json);
 
-                    return $response->getBody()->getContents();
+                    return $json;
                 },
+                // INF makes the cache call the callback, even when the key set is cached
+                beta: $refresh === true ? INF : null,
             );
 
             return JWKSet::createFromJson($JWKSetJson);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             throw new PayconiqJWKSetException(
                 $this->useProd,
                 sprintf('Something went wrong while fetching the JWK Set. Error: %s', $e->getMessage()),
@@ -193,16 +238,31 @@ class PayconiqCallbackSignatureVerifier
         }
 
         // Try DER → raw using phpseclib helpers
-        try {
-            $rs = EcdsaAsn1::load($sig); // ['r'=>BigInteger,'s'=>BigInteger]
-            // phpseclib takes the length in bits; it pads r and s so a short one still gives 2 * $partLen bytes
-            $raw = EcdsaP1363::save($rs['r'], $rs['s'], null, $partLen * 8);
-            $sB64u = rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
-            return "$h.$p.$sB64u";
-        } catch (\Throwable) {
-            // Not DER / not parseable - leave as-is and let the verifier decide
+        $rs = EcdsaAsn1::load($sig); // ['r'=>BigInteger,'s'=>BigInteger], or false or null if it is not DER
+        if (is_array($rs) === false) {
+            // Not DER - leave as-is and let the verifier decide
             return $compactJws;
         }
+
+        // phpseclib takes the length in bits; it pads r and s so a short one still gives 2 * $partLen bytes
+        $raw = EcdsaP1363::save($rs['r'], $rs['s'], null, $partLen * 8);
+        $sB64u = rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
+
+        return "$h.$p.$sB64u";
+    }
+
+    /**
+     * The key ID from the token's header, or null if there is none or the token cannot be read.
+     */
+    private static function keyId(string $token): ?string
+    {
+        try {
+            $header = (new CompactSerializer())->unserialize($token)->getSignature(0)->getProtectedHeader();
+        } catch (Throwable) {
+            return null;
+        }
+
+        return is_string($header['kid'] ?? null) === true ? $header['kid'] : null;
     }
 
     private function initializeJwsLoader(string $paymentProfileId): JWSLoader

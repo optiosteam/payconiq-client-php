@@ -5,7 +5,7 @@ ini_set('display_errors', '1');
 ini_set('display_startup_errors', '1');
 error_reporting(E_ALL);
 
-require_once __DIR__ . "../vendor/autoload.php";
+require_once __DIR__ . "/../vendor/autoload.php";
 
 use Optios\Payconiq\PayconiqCallbackSignatureVerifier;
 
@@ -20,6 +20,6 @@ $payload = '{"paymentId":"5bdb1685b93d1c000bde96f2","amount":100,"createdAt":"20
 
 $payconiqCallbackSignatureVerifier = new PayconiqCallbackSignatureVerifier($paymentProfileId, null, null, false);
 
-echo $payconiqCallbackSignatureVerifier->isValid($signature, $payload) ? 'valid' : 'invalid';
+echo $payconiqCallbackSignatureVerifier->isValid($signature, $payload) === true ? 'valid' : 'invalid';
 
 var_dump($payconiqCallbackSignatureVerifier->loadAndVerifyJWS($signature, $payload));

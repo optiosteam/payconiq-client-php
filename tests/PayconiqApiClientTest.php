@@ -2,6 +2,7 @@
 
 namespace Tests\Optios\Payconiq;
 
+use DateTime;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Psr7\Request;
@@ -11,6 +12,7 @@ use Optios\Payconiq\Exception\PayconiqApiException;
 use Optios\Payconiq\PayconiqApiClient;
 use Optios\Payconiq\Request\RequestPayment;
 use Optios\Payconiq\Request\SearchPayments;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\TestCase;
 use Spatie\Snapshots\MatchesSnapshots;
 
@@ -38,8 +40,14 @@ class PayconiqApiClientTest extends TestCase
         );
     }
 
+    #[IgnoreDeprecations]
     public function testSetApiKey(): void
     {
+        $this->expectUserDeprecationMessage(sprintf(
+            'Since 2.4, %s() is deprecated and removed in 3.0: create a new client instead.',
+            PayconiqApiClient::class . '::setApiKey',
+        ));
+
         $this->payconiqApiClient->setApiKey('new-api-key');
         $this->assertEquals('new-api-key', $this->payconiqApiClient->getApiKey());
     }
@@ -208,7 +216,7 @@ class PayconiqApiClientTest extends TestCase
 
     public function testSearchPayments(): void
     {
-        $searchPayments = new SearchPayments(new \DateTime('2022-01-25'));
+        $searchPayments = new SearchPayments(new DateTime('2022-01-25'));
 
         $this->httpClient
             ->expects($this->once())
@@ -242,7 +250,7 @@ class PayconiqApiClientTest extends TestCase
 
     public function testSearchPaymentsItShouldThrow(): void
     {
-        $searchPayments = new SearchPayments(new \DateTime('2022-01-25'));
+        $searchPayments = new SearchPayments(new DateTime('2022-01-25'));
 
         $this->httpClient
             ->expects($this->once())
@@ -276,7 +284,14 @@ class PayconiqApiClientTest extends TestCase
         $this->httpClient
             ->expects($this->once())
             ->method('get')
-            ->with('https://merchant.api.preprod.bancontact.net/v3/payments/' . $paymentId . '/debtor/refundIban');
+            ->with(
+                'https://merchant.api.preprod.bancontact.net/v3/payments/' . $paymentId . '/debtor/refundIban',
+                [
+                    RequestOptions::HEADERS => [
+                        'Authorization' => 'Bearer ' . $this->apiKey,
+                    ],
+                ],
+            );
 
         $this->payconiqApiClient->refundPayment($paymentId);
     }

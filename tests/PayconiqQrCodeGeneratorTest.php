@@ -2,6 +2,8 @@
 
 namespace Tests\Optios\Payconiq;
 
+use Exception;
+use InvalidArgumentException;
 use Optios\Payconiq\Enum\QrImageColor;
 use Optios\Payconiq\Enum\QrImageFormat;
 use Optios\Payconiq\Enum\QrImageSize;
@@ -113,8 +115,8 @@ class PayconiqQrCodeGeneratorTest extends TestCase
     #[DataProvider('getGenerateQRCodeWithMetadataData')]
     public function testGenerateQRCodeWithMetadata(array $data, $expected)
     {
-        if ($expected instanceof \Exception) {
-            $this->expectException(\InvalidArgumentException::class);
+        if (($expected instanceof Exception) === true) {
+            $this->expectException(InvalidArgumentException::class);
             $this->expectExceptionMessage($expected->getMessage());
         }
 
@@ -178,7 +180,7 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'format' => QrImageFormat::PNG,
                     'size' => QrImageSize::LARGE,
                 ],
-                'expected' => new \InvalidArgumentException('Description max length is 35 characters'),
+                'expected' => new InvalidArgumentException('Description max length is 35 characters'),
             ],
             'Metadata - Expect Exception for too small amount' => [
                 'data' => [
@@ -189,7 +191,7 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'format' => QrImageFormat::PNG,
                     'size' => QrImageSize::LARGE,
                 ],
-                'expected' => new \InvalidArgumentException('Amount must be between 1 - 999999 Euro cents'),
+                'expected' => new InvalidArgumentException('Amount must be between 1 - 999999 Euro cents'),
             ],
             'Metadata - Expect Exception for too big amount' => [
                 'data' => [
@@ -200,7 +202,7 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'format' => QrImageFormat::PNG,
                     'size' => QrImageSize::LARGE,
                 ],
-                'expected' => new \InvalidArgumentException('Amount must be between 1 - 999999 Euro cents'),
+                'expected' => new InvalidArgumentException('Amount must be between 1 - 999999 Euro cents'),
             ],
             'Metadata - Expect Exception for too long reference' => [
                 'data' => [
@@ -211,7 +213,7 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'format' => QrImageFormat::PNG,
                     'size' => QrImageSize::LARGE,
                 ],
-                'expected' => new \InvalidArgumentException('Reference max length is 35 characters'),
+                'expected' => new InvalidArgumentException('Reference max length is 35 characters'),
             ],
         ];
         //phpcs:enable

@@ -13,6 +13,7 @@ use Jose\Component\KeyManagement\JWKFactory;
 use Jose\Component\Signature\Algorithm\ES256;
 use Jose\Component\Signature\JWSBuilder;
 use Jose\Component\Signature\Serializer\CompactSerializer;
+use Optios\Payconiq\Exception\PayconiqCallbackSignatureVerificationException;
 use Optios\Payconiq\PayconiqCallbackSignatureVerifier;
 use phpseclib3\Crypt\EC\Formats\Signature\ASN1;
 use phpseclib3\Math\BigInteger;
@@ -61,7 +62,7 @@ class PayconiqCallbackSignatureVerifierSignedTokenTest extends TestCase
     {
         // About 1 signature in 128 has an r or s below 2^248, which DER stores in 31 bytes or fewer.
         $token = null;
-        for ($i = 0; $i < 5000 && null === $token; ++$i) {
+        for ($i = 0; $i < 5000 && $token === null; ++$i) {
             $candidate = $this->signedToken();
             $raw = $this->rawSignature($candidate);
             if ("\0" === $raw[0] || "\0" === $raw[32]) {
@@ -78,6 +79,13 @@ class PayconiqCallbackSignatureVerifierSignedTokenTest extends TestCase
         $this->assertFalse($this->verifier()->isValid($this->signedToken(), '{"paymentId":"abc","status":"FAILED"}'));
     }
 
+    public function testGarbageSignature(): void
+    {
+        [$header, $payload] = explode('.', $this->signedToken());
+
+        $this->assertFalse($this->verifier()->isValid($header . '.' . $payload . '.Z2FyYmFnZQ', self::PAYLOAD));
+    }
+
     public function testTokenSignedWithAnotherKey(): void
     {
         $otherKey = (new JWKFactory())->ec('P-256', ['kid' => 'k1', 'use' => 'sig', 'alg' => 'ES256']);
@@ -90,6 +98,67 @@ class PayconiqCallbackSignatureVerifierSignedTokenTest extends TestCase
         $token = $this->signedToken(sub: 'anotherProfileId');
 
         $this->assertFalse($this->verifier()->isValid($token, self::PAYLOAD));
+    }
+
+    public function testTokenWithoutAHeaderListedInCrit(): void
+    {
+        // Bancontact lists all Payconiq headers in crit, so web-token rejects a token without one of them
+        $token = $this->signedToken(headers: ['https://payconiq.com/path' => null]);
+
+        $this->assertFalse($this->verifier()->isValid($token, self::PAYLOAD));
+    }
+
+    public function testUnknownKeyIdFetchesTheKeySetAgain(): void
+    {
+        $oldKey = (new JWKFactory())->ec('P-256', ['kid' => 'k0', 'use' => 'sig', 'alg' => 'ES256']);
+        $handler = new MockHandler([$this->keySetResponse($oldKey), $this->keySetResponse($this->key)]);
+        $verifier = $this->verifier($handler);
+
+        // the cached key set only has the old key
+        $this->assertTrue($verifier->isValid($this->signedToken($oldKey, headers: ['kid' => 'k0']), self::PAYLOAD));
+        // Bancontact rotated its key: the new key ID is not cached yet
+        $this->assertTrue($verifier->isValid($this->signedToken(), self::PAYLOAD));
+        $this->assertSame(0, $handler->count());
+    }
+
+    public function testUnknownKeyIdFetchesTheKeySetAtMostOnceEvery5Minutes(): void
+    {
+        $oldKey = (new JWKFactory())->ec('P-256', ['kid' => 'k0', 'use' => 'sig', 'alg' => 'ES256']);
+        $handler = new MockHandler([
+            $this->keySetResponse($oldKey),
+            $this->keySetResponse($oldKey),
+            $this->keySetResponse($oldKey),
+        ]);
+        $verifier = $this->verifier($handler);
+
+        // the cached key set only has the old key
+        $this->assertTrue($verifier->isValid($this->signedToken($oldKey, headers: ['kid' => 'k0']), self::PAYLOAD));
+        // the first unknown key ID fetches the key set again, the next ones wait 5 minutes
+        for ($i = 0; $i < 3; ++$i) {
+            $this->assertFalse($verifier->isValid($this->signedToken(), self::PAYLOAD));
+        }
+        $this->assertSame(1, $handler->count());
+    }
+
+    public function testInvalidKeySetIsNotCached(): void
+    {
+        $handler = new MockHandler([
+            new Response(200, [], '<html>Maintenance</html>'),
+            $this->keySetResponse($this->key),
+        ]);
+        $verifier = $this->verifier($handler);
+
+        $this->assertFalse($verifier->isValid($this->signedToken(), self::PAYLOAD));
+        $this->assertTrue($verifier->isValid($this->signedToken(), self::PAYLOAD));
+    }
+
+    public function testKeySetFetchFailure(): void
+    {
+        $verifier = $this->verifier(new MockHandler([new Response(503, [], 'Service Unavailable')]));
+
+        $this->expectException(PayconiqCallbackSignatureVerificationException::class);
+        $this->expectExceptionMessage('Something went wrong while fetching the JWK Set');
+        $verifier->loadAndVerifyJWS($this->signedToken(), self::PAYLOAD);
     }
 
     public function testWithoutSignatureArgumentNoDeprecation(): void
@@ -142,10 +211,10 @@ class PayconiqCallbackSignatureVerifierSignedTokenTest extends TestCase
         return $deprecations;
     }
 
-    private function verifier(): PayconiqCallbackSignatureVerifier
+    private function verifier(?MockHandler $handler = null): PayconiqCallbackSignatureVerifier
     {
-        $jwks = json_encode(new JWKSet([$this->key->toPublic()]));
-        $httpClient = new Client(['handler' => HandlerStack::create(new MockHandler([new Response(200, [], $jwks)]))]);
+        $handler ??= new MockHandler([$this->keySetResponse($this->key)]);
+        $httpClient = new Client(['handler' => HandlerStack::create($handler)]);
 
         return new PayconiqCallbackSignatureVerifier(
             paymentProfileId: self::PAYMENT_PROFILE_ID,
@@ -155,12 +224,22 @@ class PayconiqCallbackSignatureVerifierSignedTokenTest extends TestCase
         );
     }
 
+    private function keySetResponse(JWK $key): Response
+    {
+        return new Response(200, [], (string) json_encode(new JWKSet([$key->toPublic()])));
+    }
+
     /**
      * A compact JWS with a detached payload and the headers Payconiq sends with a callback.
+     *
+     * @param array<string, mixed> $headers headers to change; null removes the header
      */
-    private function signedToken(?JWK $key = null, string $sub = self::PAYMENT_PROFILE_ID): string
-    {
-        $headers = [
+    private function signedToken(
+        ?JWK $key = null,
+        string $sub = self::PAYMENT_PROFILE_ID,
+        array $headers = [],
+    ): string {
+        $defaultHeaders = [
             'alg' => 'ES256',
             'kid' => 'k1',
             'typ' => 'jose+json',
@@ -177,6 +256,7 @@ class PayconiqCallbackSignatureVerifierSignedTokenTest extends TestCase
                 'https://payconiq.com/path',
             ],
         ];
+        $headers = array_filter(array_merge($defaultHeaders, $headers), static fn($value) => $value !== null);
 
         $jws = (new JWSBuilder(new AlgorithmManager([new ES256()])))
             ->withPayload(self::PAYLOAD, true)

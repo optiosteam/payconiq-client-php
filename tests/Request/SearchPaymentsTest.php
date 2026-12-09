@@ -3,6 +3,7 @@
 namespace Tests\Optios\Payconiq\Request;
 
 use Carbon\Carbon;
+use DateTime;
 use Optios\Payconiq\Enum\PaymentStatus;
 use Optios\Payconiq\Request\SearchPayments;
 use PHPUnit\Framework\TestCase;
@@ -14,12 +15,12 @@ class SearchPaymentsTest extends TestCase
 
     public function testSearchPayments(): void
     {
-        $searchPayments = new SearchPayments(new \DateTime('2022-01-25'));
+        $searchPayments = new SearchPayments(new DateTime('2022-01-25'));
 
         $this->assertEquals(new Carbon('2022-01-25'), $searchPayments->getFrom());
 
         $this->assertNull($searchPayments->getTo());
-        $searchPayments->setTo(new \DateTime('2022-01-26'));
+        $searchPayments->setTo(new DateTime('2022-01-26'));
         $this->assertEquals(new Carbon('2022-01-26'), $searchPayments->getTo());
 
         $this->assertEmpty($searchPayments->getPaymentStatuses());
@@ -31,5 +32,13 @@ class SearchPaymentsTest extends TestCase
         $this->assertEquals('ref', $searchPayments->getReference());
 
         $this->assertMatchesJsonSnapshot($searchPayments->toArray());
+    }
+
+    public function testSetFromAfterConstruction(): void
+    {
+        $searchPayments = new SearchPayments(new DateTime('2022-01-25'));
+        $searchPayments->setFrom(new DateTime('2022-01-20'));
+
+        $this->assertEquals(new Carbon('2022-01-20'), $searchPayments->getFrom());
     }
 }

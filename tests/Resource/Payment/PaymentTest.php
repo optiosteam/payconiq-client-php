@@ -62,4 +62,31 @@ class PaymentTest extends TestCase
 
         $this->assertMatchesJsonSnapshot($payment->toArray());
     }
+
+    public function testExpireAtFromGetSearchAndCallbackResponses(): void
+    {
+        $payment = Payment::createFromObject((object) [
+            'paymentId' => 'payment-id',
+            'createdAt' => '2022-01-25T10:00:00Z',
+            'expireAt' => '2022-01-25T10:02:00Z',
+            'status' => 'PENDING',
+            'amount' => 10,
+        ]);
+
+        $this->assertEquals(new Carbon('2022-01-25T10:02:00Z'), $payment->getExpiresAt());
+    }
+
+    public function testStatusesOnlyUsedWithVoid(): void
+    {
+        foreach (['PENDING_MERCHANT_ACKNOWLEDGEMENT', 'VOIDED'] as $status) {
+            $payment = Payment::createFromObject((object) [
+                'paymentId' => 'payment-id',
+                'createdAt' => '2022-01-25T10:00:00Z',
+                'status' => $status,
+                'amount' => 10,
+            ]);
+
+            $this->assertSame($status, $payment->getStatus()->value);
+        }
+    }
 }

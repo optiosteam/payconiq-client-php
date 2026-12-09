@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Optios\Payconiq\Resource\Search;
 
+use Exception;
+use JsonException;
 use Optios\Payconiq\Resource\Payment\Payment;
 use Psr\Http\Message\ResponseInterface;
 
@@ -22,8 +24,8 @@ final readonly class SearchResult
     }
 
     /**
-     * @throws \JsonException
-     * @throws \Exception
+     * @throws JsonException
+     * @throws Exception
      */
     public static function createFromResponse(ResponseInterface $response): self
     {
@@ -35,10 +37,8 @@ final readonly class SearchResult
 
         $details = [];
 
-        if (false === empty($response->details)) {
-            foreach ($response->details as $paymentDetail) {
-                $details[] = Payment::createFromObject($paymentDetail);
-            }
+        foreach ($response->details ?? [] as $paymentDetail) {
+            $details[] = Payment::createFromObject($paymentDetail);
         }
 
         return new self(

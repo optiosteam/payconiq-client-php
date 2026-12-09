@@ -36,7 +36,7 @@ class PayconiqApiClient
         ?ClientInterface $httpClient = null,
         bool $useProd = true,
     ) {
-        if (null === $httpClient) {
+        if ($httpClient === null) {
             $httpClient = new Client([
                 RequestOptions::TIMEOUT => self::TIMEOUT,
                 RequestOptions::CONNECT_TIMEOUT => self::CONNECT_TIMEOUT,
@@ -56,7 +56,7 @@ class PayconiqApiClient
 
     private function getEndpoint(): string
     {
-        return true === $this->useProd ? self::API_ENDPOINT_PRODUCTION : self::API_ENDPOINT_STAGING;
+        return $this->useProd === true ? self::API_ENDPOINT_PRODUCTION : self::API_ENDPOINT_STAGING;
     }
 
     /**
@@ -65,7 +65,8 @@ class PayconiqApiClient
     public function requestPayment(RequestPayment $requestPayment): Payment
     {
         try {
-            $uri = $this->getApiEndpointBase() . '/payments' . ($requestPayment->getPosId() ? '/pos' : null);
+            $posId = $requestPayment->getPosId();
+            $uri = $this->getApiEndpointBase() . '/payments' . ($posId !== null && $posId !== '' ? '/pos' : '');
             $response = $this->httpClient->post(
                 uri: $uri,
                 options: [
@@ -166,6 +167,11 @@ class PayconiqApiClient
         try {
             $this->httpClient->get(
                 uri: $this->getApiEndpointBase() . '/payments/' . $paymentId . '/debtor/refundIban',
+                options: [
+                    RequestOptions::HEADERS => [
+                        'Authorization' => 'Bearer ' . $this->apiKey,
+                    ],
+                ],
             );
         } catch (ClientException $e) {
             throw $this->convertToPayconiqApiException($e);
@@ -179,15 +185,26 @@ class PayconiqApiClient
         return $this->apiKey;
     }
 
+    /**
+     * @deprecated since 2.4 and will be removed in 3.0
+     */
     public function setApiKey(string $apiKey): void
     {
+        @trigger_error(
+            sprintf(
+                'Since 2.4, %s() is deprecated and removed in 3.0: create a new client instead.',
+                __METHOD__,
+            ),
+            E_USER_DEPRECATED,
+        );
+
         $this->apiKey = $apiKey;
     }
 
     private function convertToPayconiqApiException(ClientException $e): PayconiqApiException
     {
-        $contents = $e->getResponse()->getBody()->getContents() ?? null;
-        if (empty($contents)) {
+        $contents = (string) $e->getResponse()->getBody()->getContents();
+        if ($contents === '') {
             return new PayconiqApiException(
                 payconiqMessage: null,
                 payconiqCode: null,
