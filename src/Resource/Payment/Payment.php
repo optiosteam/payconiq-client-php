@@ -68,9 +68,9 @@ final readonly class Payment
      */
     public static function createFromObject(object $obj): self
     {
-        $expiresAt = (isset($obj->expiresAt) && $obj->expiresAt !== '')
-            ? new CarbonImmutable((string) $obj->expiresAt)
-            : null;
+        // the create response calls it expiresAt, the get, search and callback responses expireAt
+        $expiresAtValue = (string) ($obj->expiresAt ?? $obj->expireAt ?? '');
+        $expiresAt = $expiresAtValue !== '' ? new CarbonImmutable($expiresAtValue) : null;
 
         $description = isset($obj->description) ? (string) $obj->description : null;
         $bulkId = isset($obj->bulkId) ? (string) $obj->bulkId : null;

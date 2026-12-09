@@ -32,4 +32,12 @@ class SearchPaymentsTest extends TestCase
 
         $this->assertMatchesJsonSnapshot($searchPayments->toArray());
     }
+
+    public function testSetFromAfterConstruction(): void
+    {
+        $searchPayments = new SearchPayments(new \DateTime('2022-01-25'));
+        $searchPayments->setFrom(new \DateTime('2022-01-20'));
+
+        $this->assertEquals(new Carbon('2022-01-20'), $searchPayments->getFrom());
+    }
 }

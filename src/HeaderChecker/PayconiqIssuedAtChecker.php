@@ -14,6 +14,11 @@ final class PayconiqIssuedAtChecker implements HeaderChecker
     private const HEADER_NAME = 'https://payconiq.com/iat';
 
     /**
+     * How far the iat may be in the future, as Bancontact's clock and ours can differ a little.
+     */
+    private const CLOCK_TOLERANCE_SECONDS = 60;
+
+    /**
      * {@inheritdoc}
      * @throws InvalidHeaderException
      */
@@ -42,7 +47,7 @@ final class PayconiqIssuedAtChecker implements HeaderChecker
             );
         }
 
-        if ($iat->setMicroseconds(0)->gt(CarbonImmutable::now('UTC'))) {
+        if ($iat->gt(CarbonImmutable::now('UTC')->addSeconds(self::CLOCK_TOLERANCE_SECONDS))) {
             throw new InvalidHeaderException(
                 message: 'The JWT is issued in the future.',
                 header: self::HEADER_NAME,

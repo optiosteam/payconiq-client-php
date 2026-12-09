@@ -166,6 +166,11 @@ class PayconiqApiClient
         try {
             $this->httpClient->get(
                 uri: $this->getApiEndpointBase() . '/payments/' . $paymentId . '/debtor/refundIban',
+                options: [
+                    RequestOptions::HEADERS => [
+                        'Authorization' => 'Bearer ' . $this->apiKey,
+                    ],
+                ],
             );
         } catch (ClientException $e) {
             throw $this->convertToPayconiqApiException($e);
@@ -179,8 +184,19 @@ class PayconiqApiClient
         return $this->apiKey;
     }
 
+    /**
+     * @deprecated since 2.4 and will be removed in 3.0
+     */
     public function setApiKey(string $apiKey): void
     {
+        @trigger_error(
+            sprintf(
+                'Since 2.4, %s() is deprecated and removed in 3.0: create a new client instead.',
+                __METHOD__,
+            ),
+            E_USER_DEPRECATED,
+        );
+
         $this->apiKey = $apiKey;
     }
 

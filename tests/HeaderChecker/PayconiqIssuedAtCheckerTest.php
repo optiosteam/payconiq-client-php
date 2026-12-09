@@ -48,7 +48,7 @@ class PayconiqIssuedAtCheckerTest extends TestCase
     {
         $this->expectException(InvalidHeaderException::class);
         $this->expectExceptionMessage('The JWT is issued in the future.');
-        $this->checker->checkHeader(Carbon::tomorrow()->format(PayconiqIssuedAtChecker::IAT_FORMAT));
+        $this->checker->checkHeader(Carbon::now('UTC')->addSeconds(90)->format(PayconiqIssuedAtChecker::IAT_FORMAT));
     }
 
     public function testCheckHeaderWhenInFutureOtherFormat()
@@ -66,5 +66,11 @@ class PayconiqIssuedAtCheckerTest extends TestCase
     public function testProtectedHeaderOnly()
     {
         $this->assertFalse($this->checker->protectedHeaderOnly());
+    }
+
+    #[DoesNotPerformAssertions]
+    public function testCheckHeaderWithinClockTolerance()
+    {
+        $this->checker->checkHeader(Carbon::now('UTC')->addSeconds(30)->format(PayconiqIssuedAtChecker::IAT_FORMAT));
     }
 }

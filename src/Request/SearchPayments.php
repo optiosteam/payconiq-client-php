@@ -11,7 +11,7 @@ final class SearchPayments
 {
     private const SEARCH_DATE_FORMAT = 'Y-m-d\TH:i:s.v\Z';
 
-    private readonly CarbonImmutable $from;
+    private CarbonImmutable $from;
     private ?CarbonImmutable $to = null;
     /**
      * @var array<PaymentStatus>

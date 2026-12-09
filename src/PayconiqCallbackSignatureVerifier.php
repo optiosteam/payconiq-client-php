@@ -89,8 +89,7 @@ class PayconiqCallbackSignatureVerifier
         }
 
         try {
-            $token = self::normalizeEcdsaSigIfNeeded($token, 32);
-            $this->jwsLoader->loadAndVerify($token, $this->getJWKSet(), $payload);
+            $this->loadAndVerify($token, $payload);
         } catch (\Throwable $e) {
             return false;
         }
@@ -112,8 +111,7 @@ class PayconiqCallbackSignatureVerifier
         }
 
         try {
-            $token = self::normalizeEcdsaSigIfNeeded($token, 32);
-            return $this->jwsLoader->loadAndVerify($token, $this->getJWKSet(), $payload)->getJws();
+            return $this->loadAndVerify($token, $payload);
         } catch (\Throwable $e) {
             throw new PayconiqCallbackSignatureVerificationException(
                 $this->useProd,
@@ -122,6 +120,13 @@ class PayconiqCallbackSignatureVerifier
                 $e,
             );
         }
+    }
+
+    private function loadAndVerify(string $token, ?string $payload): JWS
+    {
+        $token = self::normalizeEcdsaSigIfNeeded($token, 32);
+
+        return $this->jwsLoader->loadAndVerify($token, $this->getJWKSet(self::keyId($token)), $payload)->getJws();
     }
 
     /**
@@ -139,9 +144,43 @@ class PayconiqCallbackSignatureVerifier
     }
 
     /**
+     * Bancontact may rotate its keys without notice, so a token with a key ID that is not in the cached key set
+     * fetches the key set again.
+     *
      * @throws PayconiqJWKSetException
      */
-    private function getJWKSet(): JWKSet
+    private function getJWKSet(?string $keyId): JWKSet
+    {
+        $jwkSet = $this->fetchJWKSet(refresh: false);
+        if ($keyId === null || $jwkSet->has($keyId) === true || $this->claimJWKSetRefetch() === false) {
+            return $jwkSet;
+        }
+
+        return $this->fetchJWKSet(refresh: true);
+    }
+
+    /**
+     * Whether the key set may be fetched again, which is at most once every 5 minutes, so tokens with unknown
+     * key IDs cannot flood the key server. A true result starts the 5 minutes.
+     */
+    private function claimJWKSetRefetch(): bool
+    {
+        $item = $this->cache->getItem('payconiq_certificates_refetched_' . md5($this->getCertificatesUrl()));
+        if ($item->isHit() === true) {
+            return false;
+        }
+
+        $this->cache->save($item->set(true)->expiresAfter(CarbonInterval::minutes(5)));
+
+        return true;
+    }
+
+    /**
+     * @param bool $refresh fetch the key set even when it is cached
+     *
+     * @throws PayconiqJWKSetException
+     */
+    private function fetchJWKSet(bool $refresh): JWKSet
     {
         try {
             $url = $this->getCertificatesUrl();
@@ -153,9 +192,14 @@ class PayconiqCallbackSignatureVerifier
                     $item->expiresAfter(CarbonInterval::hour(12));
 
                     $response = $this->httpClient->get($url);
+                    $json = $response->getBody()->getContents();
+                    // parsed here, so an invalid response throws and is not cached
+                    JWKSet::createFromJson($json);
 
-                    return $response->getBody()->getContents();
+                    return $json;
                 },
+                // INF makes the cache call the callback, even when the key set is cached
+                beta: $refresh === true ? INF : null,
             );
 
             return JWKSet::createFromJson($JWKSetJson);
@@ -203,6 +247,20 @@ class PayconiqCallbackSignatureVerifier
             // Not DER / not parseable - leave as-is and let the verifier decide
             return $compactJws;
         }
+    }
+
+    /**
+     * The key ID from the token's header, or null if there is none or the token cannot be read.
+     */
+    private static function keyId(string $token): ?string
+    {
+        try {
+            $header = (new CompactSerializer())->unserialize($token)->getSignature(0)->getProtectedHeader();
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return is_string($header['kid'] ?? null) === true ? $header['kid'] : null;
     }
 
     private function initializeJwsLoader(string $paymentProfileId): JWSLoader
