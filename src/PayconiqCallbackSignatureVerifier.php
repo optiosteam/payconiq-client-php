@@ -238,16 +238,17 @@ class PayconiqCallbackSignatureVerifier
         }
 
         // Try DER → raw using phpseclib helpers
-        try {
-            $rs = EcdsaAsn1::load($sig); // ['r'=>BigInteger,'s'=>BigInteger]
-            // phpseclib takes the length in bits; it pads r and s so a short one still gives 2 * $partLen bytes
-            $raw = EcdsaP1363::save($rs['r'], $rs['s'], null, $partLen * 8);
-            $sB64u = rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
-            return "$h.$p.$sB64u";
-        } catch (Throwable) {
-            // Not DER / not parseable - leave as-is and let the verifier decide
+        $rs = EcdsaAsn1::load($sig); // ['r'=>BigInteger,'s'=>BigInteger], or false or null if it is not DER
+        if (is_array($rs) === false) {
+            // Not DER - leave as-is and let the verifier decide
             return $compactJws;
         }
+
+        // phpseclib takes the length in bits; it pads r and s so a short one still gives 2 * $partLen bytes
+        $raw = EcdsaP1363::save($rs['r'], $rs['s'], null, $partLen * 8);
+        $sB64u = rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
+
+        return "$h.$p.$sB64u";
     }
 
     /**

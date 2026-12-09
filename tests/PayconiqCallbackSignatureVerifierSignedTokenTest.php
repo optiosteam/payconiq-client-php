@@ -79,6 +79,13 @@ class PayconiqCallbackSignatureVerifierSignedTokenTest extends TestCase
         $this->assertFalse($this->verifier()->isValid($this->signedToken(), '{"paymentId":"abc","status":"FAILED"}'));
     }
 
+    public function testGarbageSignature(): void
+    {
+        [$header, $payload] = explode('.', $this->signedToken());
+
+        $this->assertFalse($this->verifier()->isValid($header . '.' . $payload . '.Z2FyYmFnZQ', self::PAYLOAD));
+    }
+
     public function testTokenSignedWithAnotherKey(): void
     {
         $otherKey = (new JWKFactory())->ec('P-256', ['kid' => 'k1', 'use' => 'sig', 'alg' => 'ES256']);
