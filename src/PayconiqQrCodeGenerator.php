@@ -14,23 +14,38 @@ class PayconiqQrCodeGenerator
 {
     public const QRCODE_GENERATOR_URL = 'https://qrcodegenerator.api.bancontact.net/qrcode';
 
-    public const LOCATION_URL_SCHEME_STATIC = 'https://payconiq.com/l/1/';
-    public const LOCATION_URL_SCHEME_METADATA = 'https://payconiq.com/t/1/';
+    public const LOCATION_URL_SCHEME_STATIC = 'https://pay.bancontact.net/l/1/';
+    public const LOCATION_URL_SCHEME_METADATA = 'https://pay.bancontact.net/t/1/';
 
     /**
      * Used for customizing QR links returned in the Payment.
      * Optios\Payconiq\Resource\Payment\Payment->getQrLink()
-     * e.g. https://portal.payconiq.com/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fpay%2F2%2F38e150xxxxxxxxxxa0efe45
+     * e.g. https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F38e150xxxxxxxxxxa0efe45
      *
      * Used for:
-     * - Terminal & Display (https://developer.payconiq.com/online-payments-dock/#payconiq-instore-v3-terminal-display)
-     * - Custom Online (https://developer.payconiq.com/online-payments-dock/#payconiq-online-v3-custom-online)
+     * - On a display (https://docs.bancontactpro.com/guides/instore/ondisplay052025v4)
+     * - Online sales (https://docs.bancontactpro.com/guides/online/onlinesales)
+     *
+     * @param QrImageColor $color Deprecated since 2.3 and will be removed in 3.0
      */
     public static function customizePaymentQrLink(
         string $qrLink,
         QrImageFormat $format = QrImageFormat::PNG,
         QrImageSize $size = QrImageSize::SMALL,
         QrImageColor $color = QrImageColor::MAGENTA,
+    ): string {
+        if (func_num_args() > 3) {
+            self::deprecateColorArgument(__METHOD__);
+        }
+
+        return self::addImageParameters($qrLink, $format, $size, $color);
+    }
+
+    private static function addImageParameters(
+        string $qrLink,
+        QrImageFormat $format,
+        QrImageSize $size,
+        QrImageColor $color,
     ): string {
         return (string) Modifier::wrap(Http::new($qrLink))
             ->mergeQueryParameters([
@@ -43,7 +58,9 @@ class PayconiqQrCodeGenerator
 
     /**
      * Used for:
-     * - Static QR Sticker (https://developer.payconiq.com/online-payments-dock/#payconiq-instore-v3-static-qr-sticker)
+     * - Static QR code (https://docs.bancontactpro.com/guides/instore/staticqr052025v4)
+     *
+     * @param QrImageColor $color Deprecated since 2.3 and will be removed in 3.0
      */
     public static function generateStaticQRCodeLink(
         string $paymentProfileId,
@@ -52,22 +69,26 @@ class PayconiqQrCodeGenerator
         QrImageSize $size = QrImageSize::SMALL,
         QrImageColor $color = QrImageColor::MAGENTA,
     ): string {
+        if (func_num_args() > 4) {
+            self::deprecateColorArgument(__METHOD__);
+        }
+
         $urlPayload = self::LOCATION_URL_SCHEME_STATIC . $paymentProfileId . '/' . $posId;
 
         $uri = Modifier::wrap(Http::new(self::QRCODE_GENERATOR_URL))
             ->mergeQueryParameters(['c' => $urlPayload])
             ->unwrap();
 
-        return self::customizePaymentQrLink((string) $uri, $format, $size, $color);
+        return self::addImageParameters((string) $uri, $format, $size, $color);
     }
 
     /**
      * Used for:
-     * - Receipt (https://developer.payconiq.com/online-payments-dock/#payconiq-instore-v3-receipt)
-     * - Invoice (https://developer.payconiq.com/online-payments-dock/#payconiq-invoice-v3-invoice)
-     * - Top-up (https://developer.payconiq.com/online-payments-dock/#payconiq-online-v3-top-up)
+     * - On a receipt (https://docs.bancontactpro.com/guides/instore/receipt052025v4)
+     * - Invoice (https://docs.bancontactpro.com/guides/invoice/invoice052025v4)
+     * - Top up (https://docs.bancontactpro.com/guides/online/topup052025v4)
      *
-     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+     * @param QrImageColor $color Deprecated since 2.3 and will be removed in 3.0
      */
     public static function generateQRCodeWithMetadata(
         string $paymentProfileId,
@@ -78,8 +99,33 @@ class PayconiqQrCodeGenerator
         QrImageSize $size = QrImageSize::SMALL,
         QrImageColor $color = QrImageColor::MAGENTA,
     ): string {
+        if (func_num_args() > 6) {
+            self::deprecateColorArgument(__METHOD__);
+        }
+
         $payloadUri = Http::new(self::LOCATION_URL_SCHEME_METADATA . $paymentProfileId);
 
+        $query = self::metadataQuery($description, $amount, $reference);
+        if (false === empty($query)) {
+            $payloadUri = Modifier::wrap($payloadUri)->mergeQueryParameters($query)->unwrap();
+        }
+
+        $uri = Modifier::wrap(Http::new(self::QRCODE_GENERATOR_URL))
+            ->mergeQueryParameters(['c' => (string) $payloadUri])
+            ->unwrap();
+
+        return self::addImageParameters((string) $uri, $format, $size, $color);
+    }
+
+    /**
+     * @return array<string, string|int> the D (description), A (amount) and R (reference) parameters that are set
+     *
+     * @throws \InvalidArgumentException
+     *
+     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+     */
+    private static function metadataQuery(?string $description, ?int $amount, ?string $reference): array
+    {
         $query = [];
         if (null !== $description && $description !== '') {
             if (strlen($description) > 35) {
@@ -105,14 +151,20 @@ class PayconiqQrCodeGenerator
             $query['R'] = $reference;
         }
 
-        if (false === empty($query)) {
-            $payloadUri = Modifier::wrap($payloadUri)->mergeQueryParameters($query)->unwrap();
-        }
+        return $query;
+    }
 
-        $uri = Modifier::wrap(Http::new(self::QRCODE_GENERATOR_URL))
-            ->mergeQueryParameters(['c' => (string) $payloadUri])
-            ->unwrap();
-
-        return self::customizePaymentQrLink((string) $uri, $format, $size, $color);
+    /**
+     * Silenced, as Symfony and web-token do: error handlers still log it, but it is not displayed.
+     */
+    private static function deprecateColorArgument(string $method): void
+    {
+        @trigger_error(
+            sprintf(
+                'Since 2.3, passing $color to %s() is deprecated: it has no effect and is removed in 3.0.',
+                $method,
+            ),
+            E_USER_DEPRECATED,
+        );
     }
 }

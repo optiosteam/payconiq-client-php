@@ -195,7 +195,8 @@ class PayconiqCallbackSignatureVerifier
         // Try DER → raw using phpseclib helpers
         try {
             $rs = EcdsaAsn1::load($sig); // ['r'=>BigInteger,'s'=>BigInteger]
-            $raw = EcdsaP1363::save($rs['r'], $rs['s'], null, $partLen); // fixed-length P-1363
+            // phpseclib takes the length in bits; it pads r and s so a short one still gives 2 * $partLen bytes
+            $raw = EcdsaP1363::save($rs['r'], $rs['s'], null, $partLen * 8);
             $sB64u = rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
             return "$h.$p.$sB64u";
         } catch (\Throwable) {

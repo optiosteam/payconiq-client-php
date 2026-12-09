@@ -20,7 +20,6 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                 qrLink: $data['link'],
                 format: $data['format'],
                 size: $data['size'],
-                color: $data['color'],
             ),
         );
     }
@@ -28,7 +27,7 @@ class PayconiqQrCodeGeneratorTest extends TestCase
     public static function getCustomizePaymentQrLinkData(): array
     {
         //phpcs:disable
-        $qrLink = 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fpay%2F2%2F73a222957726d63d26400964';
+        $qrLink = 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F73a222957726d63d26400964';
 
         return [
             'Customize - Default' => [
@@ -36,27 +35,24 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'link' => $qrLink,
                     'format' => QrImageFormat::PNG,
                     'size' => QrImageSize::SMALL,
-                    'color' => QrImageColor::MAGENTA,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fpay%2F2%2F73a222957726d63d26400964&f=PNG&s=S&cl=magenta',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F73a222957726d63d26400964&f=PNG&s=S&cl=magenta',
             ],
-            'Customize - SVG Medium Black' => [
+            'Customize - SVG Medium' => [
                 'data' => [
                     'link' => $qrLink,
                     'format' => QrImageFormat::SVG,
                     'size' => QrImageSize::MEDIUM,
-                    'color' => QrImageColor::BLACK,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fpay%2F2%2F73a222957726d63d26400964&f=SVG&s=M&cl=black',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F73a222957726d63d26400964&f=SVG&s=M&cl=magenta',
             ],
-            'Customize - PNG Large Magenta' => [
+            'Customize - PNG Large' => [
                 'data' => [
                     'link' => $qrLink,
                     'format' => QrImageFormat::PNG,
                     'size' => QrImageSize::LARGE,
-                    'color' => QrImageColor::MAGENTA,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fpay%2F2%2F73a222957726d63d26400964&f=PNG&s=L&cl=magenta',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F73a222957726d63d26400964&f=PNG&s=L&cl=magenta',
             ],
         ];
         //phpcs:enable
@@ -72,7 +68,6 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                 posId: $data['pos_id'],
                 format: $data['format'],
                 size: $data['size'],
-                color: $data['color'],
             ),
         );
     }
@@ -90,29 +85,26 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'pos_id' => $posId,
                     'format' => QrImageFormat::PNG,
                     'size' => QrImageSize::SMALL,
-                    'color' => QrImageColor::MAGENTA,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fl%2F1%2Fabc123%2FPOS0001&f=PNG&s=S&cl=magenta',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fl%2F1%2Fabc123%2FPOS0001&f=PNG&s=S&cl=magenta',
             ],
-            'Static - SVG Medium Black' => [
+            'Static - SVG Medium' => [
                 'data' => [
                     'payment_profile_id' => $paymentProfileId,
                     'pos_id' => $posId,
                     'format' => QrImageFormat::SVG,
                     'size' => QrImageSize::MEDIUM,
-                    'color' => QrImageColor::BLACK,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fl%2F1%2Fabc123%2FPOS0001&f=SVG&s=M&cl=black',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fl%2F1%2Fabc123%2FPOS0001&f=SVG&s=M&cl=magenta',
             ],
-            'Static - PNG Large Magenta' => [
+            'Static - PNG Large' => [
                 'data' => [
                     'payment_profile_id' => $paymentProfileId,
                     'pos_id' => $posId,
                     'format' => QrImageFormat::PNG,
                     'size' => QrImageSize::LARGE,
-                    'color' => QrImageColor::MAGENTA,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Fl%2F1%2Fabc123%2FPOS0001&f=PNG&s=L&cl=magenta',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fl%2F1%2Fabc123%2FPOS0001&f=PNG&s=L&cl=magenta',
             ],
         ];
         //phpcs:enable
@@ -133,7 +125,6 @@ class PayconiqQrCodeGeneratorTest extends TestCase
             reference: $data['reference'],
             format: $data['format'],
             size: $data['size'],
-            color: $data['color'],
         );
 
         $this->assertEquals($expected, $result);
@@ -153,11 +144,10 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'reference' => '#123.abc!@',
                     'format' => QrImageFormat::PNG,
                     'size' => QrImageSize::SMALL,
-                    'color' => QrImageColor::MAGENTA,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Ft%2F1%2Fabc123%3FA%3D1000%26R%3D%2523123.abc%2521%2540&f=PNG&s=S&cl=magenta',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Ft%2F1%2Fabc123%3FA%3D1000%26R%3D%2523123.abc%2521%2540&f=PNG&s=S&cl=magenta',
             ],
-            'Metadata - SVG Medium Black with Description, Amount and Reference' => [
+            'Metadata - SVG Medium with Description, Amount and Reference' => [
                 'data' => [
                     'payment_profile_id' => $paymentProfileId,
                     'description' => 'please pay me',
@@ -165,11 +155,10 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'reference' => '#123.abc!@--%123--',
                     'format' => QrImageFormat::SVG,
                     'size' => QrImageSize::MEDIUM,
-                    'color' => QrImageColor::BLACK,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Ft%2F1%2Fabc123%3FD%3Dplease%2520pay%2520me%26A%3D1000%26R%3D%2523123.abc%2521%2540--%2525123--&f=SVG&s=M&cl=black',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Ft%2F1%2Fabc123%3FD%3Dplease%2520pay%2520me%26A%3D1000%26R%3D%2523123.abc%2521%2540--%2525123--&f=SVG&s=M&cl=magenta',
             ],
-            'Metadata - PNG Large Magenta with Amount' => [
+            'Metadata - PNG Large with Amount' => [
                 'data' => [
                     'payment_profile_id' => $paymentProfileId,
                     'description' => null,
@@ -177,9 +166,8 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'reference' => null,
                     'format' => QrImageFormat::PNG,
                     'size' => QrImageSize::LARGE,
-                    'color' => QrImageColor::MAGENTA,
                 ],
-                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpayconiq.com%2Ft%2F1%2Fabc123%3FA%3D9900&f=PNG&s=L&cl=magenta',
+                'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Ft%2F1%2Fabc123%3FA%3D9900&f=PNG&s=L&cl=magenta',
             ],
             'Metadata - Expect Exception for too long description' => [
                 'data' => [
@@ -189,7 +177,6 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'reference' => null,
                     'format' => QrImageFormat::PNG,
                     'size' => QrImageSize::LARGE,
-                    'color' => QrImageColor::MAGENTA,
                 ],
                 'expected' => new \InvalidArgumentException('Description max length is 35 characters'),
             ],
@@ -201,7 +188,6 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'reference' => null,
                     'format' => QrImageFormat::PNG,
                     'size' => QrImageSize::LARGE,
-                    'color' => QrImageColor::MAGENTA,
                 ],
                 'expected' => new \InvalidArgumentException('Amount must be between 1 - 999999 Euro cents'),
             ],
@@ -213,7 +199,6 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'reference' => null,
                     'format' => QrImageFormat::PNG,
                     'size' => QrImageSize::LARGE,
-                    'color' => QrImageColor::MAGENTA,
                 ],
                 'expected' => new \InvalidArgumentException('Amount must be between 1 - 999999 Euro cents'),
             ],
@@ -225,11 +210,56 @@ class PayconiqQrCodeGeneratorTest extends TestCase
                     'reference' => 'Lorem ipsum dolor sit amet, consectetur adipiscing elit',
                     'format' => QrImageFormat::PNG,
                     'size' => QrImageSize::LARGE,
-                    'color' => QrImageColor::MAGENTA,
                 ],
                 'expected' => new \InvalidArgumentException('Reference max length is 35 characters'),
             ],
         ];
         //phpcs:enable
+    }
+
+    public function testColorArgumentIsDeprecatedButStillApplied(): void
+    {
+        $deprecations = [];
+        set_error_handler(function (int $level, string $message) use (&$deprecations) {
+            $deprecations[] = $message;
+
+            return true;
+        }, E_USER_DEPRECATED);
+
+        try {
+            $links = [
+                PayconiqQrCodeGenerator::customizePaymentQrLink(
+                    'https://qrcodegenerator.api.bancontact.net/qrcode?c=x',
+                    color: QrImageColor::BLACK,
+                ),
+                PayconiqQrCodeGenerator::generateStaticQRCodeLink('abc123', 'POS0001', color: QrImageColor::BLACK),
+                PayconiqQrCodeGenerator::generateQRCodeWithMetadata(
+                    'abc123',
+                    null,
+                    1000,
+                    null,
+                    QrImageFormat::PNG,
+                    QrImageSize::SMALL,
+                    QrImageColor::BLACK,
+                ),
+                PayconiqQrCodeGenerator::generateStaticQRCodeLink('abc123', 'POS0001'),
+            ];
+        } finally {
+            restore_error_handler();
+        }
+
+        $message = 'Since 2.3, passing $color to %s() is deprecated: it has no effect and is removed in 3.0.';
+        $this->assertSame(
+            [
+                sprintf($message, PayconiqQrCodeGenerator::class . '::customizePaymentQrLink'),
+                sprintf($message, PayconiqQrCodeGenerator::class . '::generateStaticQRCodeLink'),
+                sprintf($message, PayconiqQrCodeGenerator::class . '::generateQRCodeWithMetadata'),
+            ],
+            $deprecations,
+        );
+        $this->assertStringEndsWith('&cl=black', $links[0]);
+        $this->assertStringEndsWith('&cl=black', $links[1]);
+        $this->assertStringEndsWith('&cl=black', $links[2]);
+        $this->assertStringEndsWith('&cl=magenta', $links[3]);
     }
 }
