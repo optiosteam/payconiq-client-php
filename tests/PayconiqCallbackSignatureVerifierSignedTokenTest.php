@@ -62,7 +62,7 @@ class PayconiqCallbackSignatureVerifierSignedTokenTest extends TestCase
     {
         // About 1 signature in 128 has an r or s below 2^248, which DER stores in 31 bytes or fewer.
         $token = null;
-        for ($i = 0; $i < 5000 && null === $token; ++$i) {
+        for ($i = 0; $i < 5000 && $token === null; ++$i) {
             $candidate = $this->signedToken();
             $raw = $this->rawSignature($candidate);
             if ("\0" === $raw[0] || "\0" === $raw[32]) {
@@ -249,7 +249,7 @@ class PayconiqCallbackSignatureVerifierSignedTokenTest extends TestCase
                 'https://payconiq.com/path',
             ],
         ];
-        $headers = array_filter(array_merge($defaultHeaders, $headers), static fn($value) => null !== $value);
+        $headers = array_filter(array_merge($defaultHeaders, $headers), static fn($value) => $value !== null);
 
         $jws = (new JWSBuilder(new AlgorithmManager([new ES256()])))
             ->withPayload(self::PAYLOAD, true)

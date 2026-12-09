@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Optios\Payconiq\Resource\Payment;
 
 use Carbon\CarbonImmutable;
+use Exception;
+use JsonException;
 use Optios\Payconiq\Enum\PaymentStatus;
 use Psr\Http\Message\ResponseInterface;
+use ValueError;
 
 /**
  * @SuppressWarnings(PHPMD.ExcessiveParameterList)
@@ -34,8 +37,8 @@ final readonly class Payment
     }
 
     /**
-     * @throws \JsonException
-     * @throws \Exception
+     * @throws JsonException
+     * @throws Exception
      */
     public static function createFromResponse(ResponseInterface $response): self
     {
@@ -49,7 +52,7 @@ final readonly class Payment
     }
 
     /**
-     * @throws \Exception
+     * @throws Exception
      * @deprecated Use createFromObject() instead.
      */
     public static function createFromStdClass(\stdClass $response): self
@@ -58,8 +61,8 @@ final readonly class Payment
     }
 
     /**
-     * @throws \ValueError if status is unknown (via PaymentStatus::from).
-     * @throws \Exception  if date parsing fails.
+     * @throws ValueError if status is unknown (via PaymentStatus::from).
+     * @throws Exception  if date parsing fails.
      *
      * @SuppressWarnings(PHPMD.CyclomaticComplexity)
      * @SuppressWarnings(PHPMD.NPathComplexity)

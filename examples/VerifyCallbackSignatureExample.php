@@ -20,6 +20,6 @@ $payload = '{"paymentId":"5bdb1685b93d1c000bde96f2","amount":100,"createdAt":"20
 
 $payconiqCallbackSignatureVerifier = new PayconiqCallbackSignatureVerifier($paymentProfileId, null, null, false);
 
-echo $payconiqCallbackSignatureVerifier->isValid($signature, $payload) ? 'valid' : 'invalid';
+echo $payconiqCallbackSignatureVerifier->isValid($signature, $payload) === true ? 'valid' : 'invalid';
 
 var_dump($payconiqCallbackSignatureVerifier->loadAndVerifyJWS($signature, $payload));

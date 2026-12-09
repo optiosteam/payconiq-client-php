@@ -2,6 +2,7 @@
 
 namespace Tests\Optios\Payconiq;
 
+use DateTime;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Psr7\Request;
@@ -215,7 +216,7 @@ class PayconiqApiClientTest extends TestCase
 
     public function testSearchPayments(): void
     {
-        $searchPayments = new SearchPayments(new \DateTime('2022-01-25'));
+        $searchPayments = new SearchPayments(new DateTime('2022-01-25'));
 
         $this->httpClient
             ->expects($this->once())
@@ -249,7 +250,7 @@ class PayconiqApiClientTest extends TestCase
 
     public function testSearchPaymentsItShouldThrow(): void
     {
-        $searchPayments = new SearchPayments(new \DateTime('2022-01-25'));
+        $searchPayments = new SearchPayments(new DateTime('2022-01-25'));
 
         $this->httpClient
             ->expects($this->once())

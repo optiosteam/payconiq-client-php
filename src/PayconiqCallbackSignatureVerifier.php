@@ -31,6 +31,7 @@ use phpseclib3\Crypt\EC\Formats\Signature\IEEE as EcdsaP1363;
 use Symfony\Component\Cache\Adapter\AdapterInterface;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Contracts\Cache\ItemInterface;
+use Throwable;
 
 /**
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
@@ -54,14 +55,14 @@ class PayconiqCallbackSignatureVerifier
         ?AdapterInterface $cache = null,
         bool $useProd = true,
     ) {
-        if (null === $httpClient) {
+        if ($httpClient === null) {
             $httpClient = new Client([
                 RequestOptions::TIMEOUT => self::TIMEOUT,
                 RequestOptions::CONNECT_TIMEOUT => self::CONNECT_TIMEOUT,
             ]);
         }
 
-        if (null === $cache) {
+        if ($cache === null) {
             $cache = new FilesystemAdapter();
         }
 
@@ -74,7 +75,7 @@ class PayconiqCallbackSignatureVerifier
 
     private function getCertificatesUrl(): string
     {
-        return true === $this->useProd ? self::CERTIFICATES_PRODUCTION_URL : self::CERTIFICATES_STAGING_URL;
+        return $this->useProd === true ? self::CERTIFICATES_PRODUCTION_URL : self::CERTIFICATES_STAGING_URL;
     }
 
     /**
@@ -90,7 +91,7 @@ class PayconiqCallbackSignatureVerifier
 
         try {
             $this->loadAndVerify($token, $payload);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return false;
         }
 
@@ -112,7 +113,7 @@ class PayconiqCallbackSignatureVerifier
 
         try {
             return $this->loadAndVerify($token, $payload);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             throw new PayconiqCallbackSignatureVerificationException(
                 $this->useProd,
                 sprintf('Something went wrong while loading and verifying the JWS. Error: %s', $e->getMessage()),
@@ -203,7 +204,7 @@ class PayconiqCallbackSignatureVerifier
             );
 
             return JWKSet::createFromJson($JWKSetJson);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             throw new PayconiqJWKSetException(
                 $this->useProd,
                 sprintf('Something went wrong while fetching the JWK Set. Error: %s', $e->getMessage()),
@@ -243,7 +244,7 @@ class PayconiqCallbackSignatureVerifier
             $raw = EcdsaP1363::save($rs['r'], $rs['s'], null, $partLen * 8);
             $sB64u = rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
             return "$h.$p.$sB64u";
-        } catch (\Throwable) {
+        } catch (Throwable) {
             // Not DER / not parseable - leave as-is and let the verifier decide
             return $compactJws;
         }
@@ -256,7 +257,7 @@ class PayconiqCallbackSignatureVerifier
     {
         try {
             $header = (new CompactSerializer())->unserialize($token)->getSignature(0)->getProtectedHeader();
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
 

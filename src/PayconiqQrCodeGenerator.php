@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Optios\Payconiq;
 
+use InvalidArgumentException;
 use League\Uri\Http;
 use League\Uri\Modifier;
 use Optios\Payconiq\Enum\QrImageColor;
@@ -106,7 +107,7 @@ class PayconiqQrCodeGenerator
         $payloadUri = Http::new(self::LOCATION_URL_SCHEME_METADATA . $paymentProfileId);
 
         $query = self::metadataQuery($description, $amount, $reference);
-        if (false === empty($query)) {
+        if ($query !== []) {
             $payloadUri = Modifier::wrap($payloadUri)->mergeQueryParameters($query)->unwrap();
         }
 
@@ -120,32 +121,32 @@ class PayconiqQrCodeGenerator
     /**
      * @return array<string, string|int> the D (description), A (amount) and R (reference) parameters that are set
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      *
      * @SuppressWarnings(PHPMD.CyclomaticComplexity)
      */
     private static function metadataQuery(?string $description, ?int $amount, ?string $reference): array
     {
         $query = [];
-        if (null !== $description && $description !== '') {
+        if ($description !== null && $description !== '') {
             if (strlen($description) > 35) {
-                throw new \InvalidArgumentException('Description max length is 35 characters');
+                throw new InvalidArgumentException('Description max length is 35 characters');
             }
 
             $query['D'] = $description;
         }
 
-        if (null !== $amount) {
+        if ($amount !== null) {
             if ($amount < 1 || $amount > 999999) {
-                throw new \InvalidArgumentException('Amount must be between 1 - 999999 Euro cents');
+                throw new InvalidArgumentException('Amount must be between 1 - 999999 Euro cents');
             }
 
             $query['A'] = $amount;
         }
 
-        if (null !== $reference && $reference !== '') {
+        if ($reference !== null && $reference !== '') {
             if (strlen($reference) > 35) {
-                throw new \InvalidArgumentException('Reference max length is 35 characters');
+                throw new InvalidArgumentException('Reference max length is 35 characters');
             }
 
             $query['R'] = $reference;

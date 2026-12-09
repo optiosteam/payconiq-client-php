@@ -36,7 +36,7 @@ class PayconiqApiClient
         ?ClientInterface $httpClient = null,
         bool $useProd = true,
     ) {
-        if (null === $httpClient) {
+        if ($httpClient === null) {
             $httpClient = new Client([
                 RequestOptions::TIMEOUT => self::TIMEOUT,
                 RequestOptions::CONNECT_TIMEOUT => self::CONNECT_TIMEOUT,
@@ -56,7 +56,7 @@ class PayconiqApiClient
 
     private function getEndpoint(): string
     {
-        return true === $this->useProd ? self::API_ENDPOINT_PRODUCTION : self::API_ENDPOINT_STAGING;
+        return $this->useProd === true ? self::API_ENDPOINT_PRODUCTION : self::API_ENDPOINT_STAGING;
     }
 
     /**
@@ -65,7 +65,8 @@ class PayconiqApiClient
     public function requestPayment(RequestPayment $requestPayment): Payment
     {
         try {
-            $uri = $this->getApiEndpointBase() . '/payments' . ($requestPayment->getPosId() ? '/pos' : null);
+            $posId = $requestPayment->getPosId();
+            $uri = $this->getApiEndpointBase() . '/payments' . ($posId !== null && $posId !== '' ? '/pos' : '');
             $response = $this->httpClient->post(
                 uri: $uri,
                 options: [
@@ -202,8 +203,8 @@ class PayconiqApiClient
 
     private function convertToPayconiqApiException(ClientException $e): PayconiqApiException
     {
-        $contents = $e->getResponse()->getBody()->getContents() ?? null;
-        if (empty($contents)) {
+        $contents = (string) $e->getResponse()->getBody()->getContents();
+        if ($contents === '') {
             return new PayconiqApiException(
                 payconiqMessage: null,
                 payconiqCode: null,

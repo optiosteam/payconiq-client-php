@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Optios\Payconiq\Exception;
 
+use Throwable;
+
 class PayconiqApiException extends PayconiqBaseException
 {
     public function __construct(
@@ -14,7 +16,7 @@ class PayconiqApiException extends PayconiqBaseException
         bool $isProd = true,
         $message = "",
         $code = 0,
-        ?\Throwable $previous = null,
+        ?Throwable $previous = null,
     ) {
         parent::__construct($isProd, $message, $code, $previous);
     }

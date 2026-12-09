@@ -2,6 +2,7 @@
 
 namespace Tests\Optios\Payconiq;
 
+use Exception;
 use GuzzleHttp\Client;
 use Jose\Component\Core\JWK;
 use Jose\Component\Core\JWKSet;
@@ -11,6 +12,7 @@ use Jose\Component\Signature\LoadingResult;
 use Optios\Payconiq\Exception\PayconiqCallbackSignatureVerificationException;
 use Optios\Payconiq\PayconiqCallbackSignatureVerifier;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Contracts\Cache\ItemInterface;
 
@@ -44,7 +46,7 @@ class PayconiqCallbackSignatureVerifierTest extends TestCase
         // Because the jwsLoader is not injected in to the verifier,
         // we need to do some magic to make sure we can mock it.
         // Ideally this should be refactored to DI.
-        $class = new \ReflectionClass(PayconiqCallbackSignatureVerifier::class);
+        $class = new ReflectionClass(PayconiqCallbackSignatureVerifier::class);
         $property = $class->getProperty('jwsLoader');
         $property->setValue($this->payconiqCallbackSignatureVerifier, $this->jwsLoader);
     }
@@ -86,7 +88,7 @@ class PayconiqCallbackSignatureVerifierTest extends TestCase
             ->expects($this->once())
             ->method('loadAndVerify')
             ->with('some-token', JWKSet::createFromJson($jwkSetJson), null)
-            ->willThrowException(new \Exception('Unable to load and verify the token.'));
+            ->willThrowException(new Exception('Unable to load and verify the token.'));
 
         $this->assertFalse($this->payconiqCallbackSignatureVerifier->isValid('some-token'));
     }
@@ -131,7 +133,7 @@ class PayconiqCallbackSignatureVerifierTest extends TestCase
             ->expects($this->once())
             ->method('loadAndVerify')
             ->with('some-token', JWKSet::createFromJson($jwkSetJson), null)
-            ->willThrowException(new \Exception('Unable to load and verify the token.'));
+            ->willThrowException(new Exception('Unable to load and verify the token.'));
 
         $this->expectException(PayconiqCallbackSignatureVerificationException::class);
         //phpcs:disable
