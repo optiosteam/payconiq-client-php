@@ -9,7 +9,7 @@ use Jose\Component\Checker\InvalidHeaderException;
 
 final class PayconiqPathChecker implements HeaderChecker
 {
-    private const HEADER_NAME = 'https://payconiq.com/path';
+    private const string HEADER_NAME = 'https://payconiq.com/path';
 
     /**
      * {@inheritdoc}

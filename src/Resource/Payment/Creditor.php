@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Optios\Payconiq\Resource\Payment;
 
+use stdClass;
+
 final readonly class Creditor
 {
     private function __construct(
@@ -12,13 +14,12 @@ final readonly class Creditor
         private string $name,
         private string $iban,
         private ?string $callbackUrl,
-    ) {
-    }
+    ) {}
 
     /**
      * @deprecated Use createFromObject() instead.
      */
-    public static function createFromStdClass(\stdClass $class): self
+    public static function createFromStdClass(stdClass $class): self
     {
         return self::createFromObject($class);
     }

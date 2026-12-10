@@ -1,0 +1,919 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Method Optios\\Payconiq\\Exception\\PayconiqApiException\:\:__construct\(\) has parameter \$code with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Exception/PayconiqApiException.php
+
+		-
+			message: '#^Method Optios\\Payconiq\\Exception\\PayconiqApiException\:\:__construct\(\) has parameter \$message with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Exception/PayconiqApiException.php
+
+		-
+			message: '#^Method Optios\\Payconiq\\Exception\\PayconiqBaseException\:\:__construct\(\) has parameter \$code with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Exception/PayconiqBaseException.php
+
+		-
+			message: '#^Method Optios\\Payconiq\\Exception\\PayconiqBaseException\:\:__construct\(\) has parameter \$message with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Exception/PayconiqBaseException.php
+
+		-
+			message: '#^Parameter \#1 \$message of method Exception\:\:__construct\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Exception/PayconiqBaseException.php
+
+		-
+			message: '#^Parameter \#2 \$code of method Exception\:\:__construct\(\) expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Exception/PayconiqBaseException.php
+
+		-
+			message: '#^Method Optios\\Payconiq\\HeaderChecker\\PayconiqIssChecker\:\:checkHeader\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/HeaderChecker/PayconiqIssChecker.php
+
+		-
+			message: '#^Cannot call method gt\(\) on Carbon\\CarbonImmutable\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/HeaderChecker/PayconiqIssuedAtChecker.php
+
+		-
+			message: '#^Method Optios\\Payconiq\\HeaderChecker\\PayconiqIssuedAtChecker\:\:checkHeader\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/HeaderChecker/PayconiqIssuedAtChecker.php
+
+		-
+			message: '#^Only numeric types are allowed in \+, int\<0, max\>\|false given on the left side\.$#'
+			identifier: plus.leftNonNumeric
+			count: 2
+			path: src/HeaderChecker/PayconiqIssuedAtChecker.php
+
+		-
+			message: '#^Parameter \#1 \$haystack of function strpos expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/HeaderChecker/PayconiqIssuedAtChecker.php
+
+		-
+			message: '#^Parameter \#1 \$string of function substr expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/HeaderChecker/PayconiqIssuedAtChecker.php
+
+		-
+			message: '#^Parameter \#1 \$time of class Carbon\\CarbonImmutable constructor expects Carbon\\Month\|Carbon\\WeekDay\|DateTimeInterface\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/HeaderChecker/PayconiqIssuedAtChecker.php
+
+		-
+			message: '#^Parameter \#2 \$subject of function preg_match expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/HeaderChecker/PayconiqIssuedAtChecker.php
+
+		-
+			message: '#^Method Optios\\Payconiq\\HeaderChecker\\PayconiqJtiChecker\:\:checkHeader\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/HeaderChecker/PayconiqJtiChecker.php
+
+		-
+			message: '#^Method Optios\\Payconiq\\HeaderChecker\\PayconiqPathChecker\:\:checkHeader\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/HeaderChecker/PayconiqPathChecker.php
+
+		-
+			message: '#^Method Optios\\Payconiq\\HeaderChecker\\PayconiqSubChecker\:\:checkHeader\(\) has parameter \$value with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/HeaderChecker/PayconiqSubChecker.php
+
+		-
+			message: '#^Call to an undefined method GuzzleHttp\\ClientInterface\:\:delete\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/PayconiqApiClient.php
+
+		-
+			message: '#^Call to an undefined method GuzzleHttp\\ClientInterface\:\:get\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/PayconiqApiClient.php
+
+		-
+			message: '#^Call to an undefined method GuzzleHttp\\ClientInterface\:\:post\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/PayconiqApiClient.php
+
+		-
+			message: '#^Cannot access property \$code on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/PayconiqApiClient.php
+
+		-
+			message: '#^Cannot access property \$message on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/PayconiqApiClient.php
+
+		-
+			message: '#^Cannot access property \$spanId on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/PayconiqApiClient.php
+
+		-
+			message: '#^Cannot access property \$traceId on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/PayconiqApiClient.php
+
+		-
+			message: '#^Cannot cast League\\Uri\\Contracts\\UriInterface\|Psr\\Http\\Message\\UriInterface\|Uri\\Rfc3986\\Uri\|Uri\\WhatWg\\Url to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/PayconiqApiClient.php
+
+		-
+			message: '#^Casting to string something that''s already string\.$#'
+			identifier: cast.useless
+			count: 1
+			path: src/PayconiqApiClient.php
+
+		-
+			message: '#^Parameter \#1 \$response of static method Optios\\Payconiq\\Resource\\Payment\\Payment\:\:createFromResponse\(\) expects Psr\\Http\\Message\\ResponseInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/PayconiqApiClient.php
+
+		-
+			message: '#^Parameter \#1 \$response of static method Optios\\Payconiq\\Resource\\Search\\SearchResult\:\:createFromResponse\(\) expects Psr\\Http\\Message\\ResponseInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/PayconiqApiClient.php
+
+		-
+			message: '#^Parameter \$payconiqCode of class Optios\\Payconiq\\Exception\\PayconiqApiException constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/PayconiqApiClient.php
+
+		-
+			message: '#^Parameter \$payconiqMessage of class Optios\\Payconiq\\Exception\\PayconiqApiException constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/PayconiqApiClient.php
+
+		-
+			message: '#^Parameter \$spanId of class Optios\\Payconiq\\Exception\\PayconiqApiException constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/PayconiqApiClient.php
+
+		-
+			message: '#^Parameter \$traceId of class Optios\\Payconiq\\Exception\\PayconiqApiException constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/PayconiqApiClient.php
+
+		-
+			message: '#^Call to an undefined method GuzzleHttp\\ClientInterface\:\:get\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/PayconiqCallbackSignatureVerifier.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Cache\\Adapter\\AdapterInterface\:\:get\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/PayconiqCallbackSignatureVerifier.php
+
+		-
+			message: '#^Cannot call method getBody\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/PayconiqCallbackSignatureVerifier.php
+
+		-
+			message: '#^Cannot call method getContents\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/PayconiqCallbackSignatureVerifier.php
+
+		-
+			message: '#^Parameter \#1 \$json of static method Jose\\Component\\Core\\JWKSet\:\:createFromJson\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/PayconiqCallbackSignatureVerifier.php
+
+		-
+			message: '#^Parameter \#1 \$r of static method phpseclib3\\Crypt\\EC\\Formats\\Signature\\IEEE\:\:save\(\) expects phpseclib3\\Math\\BigInteger, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/PayconiqCallbackSignatureVerifier.php
+
+		-
+			message: '#^Parameter \#2 \$s of static method phpseclib3\\Crypt\\EC\\Formats\\Signature\\IEEE\:\:save\(\) expects phpseclib3\\Math\\BigInteger, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/PayconiqCallbackSignatureVerifier.php
+
+		-
+			message: '#^Parameter \#3 \$curve of static method phpseclib3\\Crypt\\EC\\Formats\\Signature\\IEEE\:\:save\(\) expects string, null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/PayconiqCallbackSignatureVerifier.php
+
+		-
+			message: '#^Cannot cast League\\Uri\\Contracts\\UriInterface\|Psr\\Http\\Message\\UriInterface\|Uri\\Rfc3986\\Uri\|Uri\\WhatWg\\Url to string\.$#'
+			identifier: cast.string
+			count: 4
+			path: src/PayconiqQrCodeGenerator.php
+
+		-
+			message: '#^Method Optios\\Payconiq\\PayconiqQrCodeGenerator\:\:addImageParameters\(\) should return string but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: src/PayconiqQrCodeGenerator.php
+
+		-
+			message: '#^Parameter \#1 \$qrLink of static method Optios\\Payconiq\\PayconiqQrCodeGenerator\:\:addImageParameters\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/PayconiqQrCodeGenerator.php
+
+		-
+			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
+			identifier: arrayFilter.strict
+			count: 1
+			path: src/Request/RequestPayment.php
+
+		-
+			message: '#^Method Optios\\Payconiq\\Request\\RequestPayment\:\:toArray\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Request/RequestPayment.php
+
+		-
+			message: '#^Method Optios\\Payconiq\\Request\\SearchPayments\:\:toArray\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Request/SearchPayments.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$iban\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Resource/Payment/Creditor.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$merchantId\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Resource/Payment/Creditor.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Resource/Payment/Creditor.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$profileId\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Resource/Payment/Creditor.php
+
+		-
+			message: '#^Method Optios\\Payconiq\\Resource\\Payment\\Creditor\:\:toArray\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Resource/Payment/Creditor.php
+
+		-
+			message: '#^Parameter \$callbackUrl of class Optios\\Payconiq\\Resource\\Payment\\Creditor constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Creditor.php
+
+		-
+			message: '#^Parameter \$iban of class Optios\\Payconiq\\Resource\\Payment\\Creditor constructor expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Creditor.php
+
+		-
+			message: '#^Parameter \$merchantId of class Optios\\Payconiq\\Resource\\Payment\\Creditor constructor expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Creditor.php
+
+		-
+			message: '#^Parameter \$name of class Optios\\Payconiq\\Resource\\Payment\\Creditor constructor expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Creditor.php
+
+		-
+			message: '#^Parameter \$profileId of class Optios\\Payconiq\\Resource\\Payment\\Creditor constructor expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Creditor.php
+
+		-
+			message: '#^Method Optios\\Payconiq\\Resource\\Payment\\Debtor\:\:toArray\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Resource/Payment/Debtor.php
+
+		-
+			message: '#^Parameter \$iban of class Optios\\Payconiq\\Resource\\Payment\\Debtor constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Debtor.php
+
+		-
+			message: '#^Parameter \$name of class Optios\\Payconiq\\Resource\\Payment\\Debtor constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Debtor.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$createdAt\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$paymentId\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Cannot access property \$checkout on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Cannot access property \$deeplink on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Cannot access property \$href on mixed\.$#'
+			identifier: property.nonObject
+			count: 5
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Cannot access property \$qrcode on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Cannot access property \$refund on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Cannot access property \$self on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 4
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Method Optios\\Payconiq\\Resource\\Payment\\Payment\:\:toArray\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Parameter \#1 \$obj of static method Optios\\Payconiq\\Resource\\Payment\\Creditor\:\:createFromObject\(\) expects object, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Parameter \#1 \$obj of static method Optios\\Payconiq\\Resource\\Payment\\Debtor\:\:createFromObject\(\) expects object, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Parameter \#1 \$obj of static method Optios\\Payconiq\\Resource\\Payment\\Payment\:\:createFromObject\(\) expects object, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Parameter \#1 \$time of class Carbon\\CarbonImmutable constructor expects Carbon\\Month\|Carbon\\WeekDay\|DateTimeInterface\|float\|int\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Parameter \#1 \$value of static method Optios\\Payconiq\\Enum\\PaymentStatus\:\:from\(\) expects int\|string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Parameter \$amount of class Optios\\Payconiq\\Resource\\Payment\\Payment constructor expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Parameter \$checkoutLink of class Optios\\Payconiq\\Resource\\Payment\\Payment constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Parameter \$currency of class Optios\\Payconiq\\Resource\\Payment\\Payment constructor expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Parameter \$deepLink of class Optios\\Payconiq\\Resource\\Payment\\Payment constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Parameter \$paymentId of class Optios\\Payconiq\\Resource\\Payment\\Payment constructor expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Parameter \$qrLink of class Optios\\Payconiq\\Resource\\Payment\\Payment constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Parameter \$refundLink of class Optios\\Payconiq\\Resource\\Payment\\Payment constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Parameter \$selfLink of class Optios\\Payconiq\\Resource\\Payment\\Payment constructor expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>href" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 5
+			path: src/Resource/Payment/Payment.php
+
+		-
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: src/Resource/Search/SearchResult.php
+
+		-
+			message: '#^Cannot access property \$details on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/Resource/Search/SearchResult.php
+
+		-
+			message: '#^Cannot access property \$number on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/Resource/Search/SearchResult.php
+
+		-
+			message: '#^Cannot access property \$size on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/Resource/Search/SearchResult.php
+
+		-
+			message: '#^Cannot access property \$totalElements on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/Resource/Search/SearchResult.php
+
+		-
+			message: '#^Cannot access property \$totalPages on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/Resource/Search/SearchResult.php
+
+		-
+			message: '#^Method Optios\\Payconiq\\Resource\\Search\\SearchResult\:\:toArray\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Resource/Search/SearchResult.php
+
+		-
+			message: '#^Parameter \#1 \$obj of static method Optios\\Payconiq\\Resource\\Payment\\Payment\:\:createFromObject\(\) expects object, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Search/SearchResult.php
+
+		-
+			message: '#^Parameter \$number of class Optios\\Payconiq\\Resource\\Search\\SearchResult constructor expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Search/SearchResult.php
+
+		-
+			message: '#^Parameter \$size of class Optios\\Payconiq\\Resource\\Search\\SearchResult constructor expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Search/SearchResult.php
+
+		-
+			message: '#^Parameter \$totalElements of class Optios\\Payconiq\\Resource\\Search\\SearchResult constructor expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Search/SearchResult.php
+
+		-
+			message: '#^Parameter \$totalPages of class Optios\\Payconiq\\Resource\\Search\\SearchResult constructor expects int, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Resource/Search/SearchResult.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 4
+			path: tests/Exception/PayconiqApiExceptionTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertTrue\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 1
+			path: tests/Exception/PayconiqApiExceptionTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertEquals\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 1
+			path: tests/HeaderChecker/PayconiqIssCheckerTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertFalse\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 1
+			path: tests/HeaderChecker/PayconiqIssCheckerTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertEquals\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 1
+			path: tests/HeaderChecker/PayconiqIssuedAtCheckerTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertFalse\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 1
+			path: tests/HeaderChecker/PayconiqIssuedAtCheckerTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertEquals\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 1
+			path: tests/HeaderChecker/PayconiqJtiCheckerTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertFalse\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 1
+			path: tests/HeaderChecker/PayconiqJtiCheckerTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertEquals\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 1
+			path: tests/HeaderChecker/PayconiqPathCheckerTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertFalse\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 1
+			path: tests/HeaderChecker/PayconiqPathCheckerTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertEquals\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 1
+			path: tests/HeaderChecker/PayconiqSubCheckerTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertFalse\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 1
+			path: tests/HeaderChecker/PayconiqSubCheckerTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertEquals\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 4
+			path: tests/PayconiqApiClientTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\TestCase\:\:createStub\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 10
+			path: tests/PayconiqApiClientTest.php
+
+		-
+			message: '#^Parameter \#3 \$body of class GuzzleHttp\\Psr7\\Response constructor expects Psr\\Http\\Message\\StreamInterface\|resource\|string\|null, string\|false given\.$#'
+			identifier: argument.type
+			count: 3
+			path: tests/PayconiqApiClientTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertCount\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 2
+			path: tests/PayconiqCallbackSignatureVerifierTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertFalse\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 7
+			path: tests/PayconiqCallbackSignatureVerifierTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 1
+			path: tests/PayconiqCallbackSignatureVerifierTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 3
+			path: tests/PayconiqCallbackSignatureVerifierTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertTrue\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 9
+			path: tests/PayconiqCallbackSignatureVerifierTest.php
+
+		-
+			message: '#^Method Tests\\Optios\\Payconiq\\PayconiqCallbackSignatureVerifierTest\:\:rawSignature\(\) should return string but returns string\|false\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/PayconiqCallbackSignatureVerifierTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertEquals\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 3
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertStringEndsWith\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 4
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Method Tests\\Optios\\Payconiq\\PayconiqQrCodeGeneratorTest\:\:testCustomizePaymentQrLink\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Method Tests\\Optios\\Payconiq\\PayconiqQrCodeGeneratorTest\:\:testGenerateQRCodeWithMetadata\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Method Tests\\Optios\\Payconiq\\PayconiqQrCodeGeneratorTest\:\:testGenerateStaticQRCodeLink\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Parameter \$amount of static method Optios\\Payconiq\\PayconiqQrCodeGenerator\:\:generateQRCodeWithMetadata\(\) expects int\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Parameter \$description of static method Optios\\Payconiq\\PayconiqQrCodeGenerator\:\:generateQRCodeWithMetadata\(\) expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Parameter \$format of static method Optios\\Payconiq\\PayconiqQrCodeGenerator\:\:customizePaymentQrLink\(\) expects Optios\\Payconiq\\Enum\\QrImageFormat, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Parameter \$format of static method Optios\\Payconiq\\PayconiqQrCodeGenerator\:\:generateQRCodeWithMetadata\(\) expects Optios\\Payconiq\\Enum\\QrImageFormat, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Parameter \$format of static method Optios\\Payconiq\\PayconiqQrCodeGenerator\:\:generateStaticQRCodeLink\(\) expects Optios\\Payconiq\\Enum\\QrImageFormat, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Parameter \$paymentProfileId of static method Optios\\Payconiq\\PayconiqQrCodeGenerator\:\:generateQRCodeWithMetadata\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Parameter \$paymentProfileId of static method Optios\\Payconiq\\PayconiqQrCodeGenerator\:\:generateStaticQRCodeLink\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Parameter \$posId of static method Optios\\Payconiq\\PayconiqQrCodeGenerator\:\:generateStaticQRCodeLink\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Parameter \$qrLink of static method Optios\\Payconiq\\PayconiqQrCodeGenerator\:\:customizePaymentQrLink\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Parameter \$reference of static method Optios\\Payconiq\\PayconiqQrCodeGenerator\:\:generateQRCodeWithMetadata\(\) expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Parameter \$size of static method Optios\\Payconiq\\PayconiqQrCodeGenerator\:\:customizePaymentQrLink\(\) expects Optios\\Payconiq\\Enum\\QrImageSize, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Parameter \$size of static method Optios\\Payconiq\\PayconiqQrCodeGenerator\:\:generateQRCodeWithMetadata\(\) expects Optios\\Payconiq\\Enum\\QrImageSize, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Parameter \$size of static method Optios\\Payconiq\\PayconiqQrCodeGenerator\:\:generateStaticQRCodeLink\(\) expects Optios\\Payconiq\\Enum\\QrImageSize, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/PayconiqQrCodeGeneratorTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertEquals\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 7
+			path: tests/Request/RequestPaymentTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertNull\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 7
+			path: tests/Request/RequestPaymentTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 2
+			path: tests/Request/RequestPaymentTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertEmpty\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 1
+			path: tests/Request/SearchPaymentsTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertEquals\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 5
+			path: tests/Request/SearchPaymentsTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertNull\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 2
+			path: tests/Request/SearchPaymentsTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertNull\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 1
+			path: tests/Resource/Payment/CreditorTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 4
+			path: tests/Resource/Payment/CreditorTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertNull\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 2
+			path: tests/Resource/Payment/DebtorTest.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on Optios\\Payconiq\\Resource\\Payment\\Creditor\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Resource/Payment/PaymentTest.php
+
+		-
+			message: '#^Cannot call method toArray\(\) on Optios\\Payconiq\\Resource\\Payment\\Debtor\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Resource/Payment/PaymentTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertEquals\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 4
+			path: tests/Resource/Payment/PaymentTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertNull\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 9
+			path: tests/Resource/Payment/PaymentTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 5
+			path: tests/Resource/Payment/PaymentTest.php
+
+		-
+			message: '#^Dynamic call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\)\.$#'
+			identifier: staticMethod.dynamicCall
+			count: 4
+			path: tests/Resource/Search/SearchResultTest.php
+
+		-
+			message: '#^Parameter \#3 \$body of class GuzzleHttp\\Psr7\\Response constructor expects Psr\\Http\\Message\\StreamInterface\|resource\|string\|null, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Resource/Search/SearchResultTest.php

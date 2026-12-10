@@ -11,13 +11,13 @@ use Jose\Component\Checker\InvalidHeaderException;
 
 final class PayconiqIssuedAtChecker implements HeaderChecker
 {
-    public const IAT_FORMAT = 'Y-m-d\TH:i:s.uO';
-    private const HEADER_NAME = 'https://payconiq.com/iat';
+    public const string IAT_FORMAT = 'Y-m-d\TH:i:s.uO';
+    private const string HEADER_NAME = 'https://payconiq.com/iat';
 
     /**
      * How far the iat may be in the future, as Bancontact's clock and ours can differ a little.
      */
-    private const CLOCK_TOLERANCE_SECONDS = 60;
+    private const int CLOCK_TOLERANCE_SECONDS = 60;
 
     /**
      * {@inheritdoc}
@@ -40,7 +40,7 @@ final class PayconiqIssuedAtChecker implements HeaderChecker
             } else {
                 $iat = new CarbonImmutable($value);
             }
-        } catch (Exception $e) {
+        } catch (Exception) {
             throw new InvalidHeaderException(
                 message: sprintf('"%s" has an invalid date format', self::HEADER_NAME),
                 header: self::HEADER_NAME,

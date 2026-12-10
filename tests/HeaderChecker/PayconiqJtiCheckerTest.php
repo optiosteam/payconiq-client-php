@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Optios\Payconiq\HeaderChecker;
 
 use Jose\Component\Checker\InvalidHeaderException;
 use Optios\Payconiq\HeaderChecker\PayconiqJtiChecker;
 use PHPUnit\Framework\TestCase;
 
-class PayconiqJtiCheckerTest extends TestCase
+final class PayconiqJtiCheckerTest extends TestCase
 {
-    private $checker;
+    private PayconiqJtiChecker $checker;
 
     protected function setUp(): void
     {
@@ -17,19 +19,19 @@ class PayconiqJtiCheckerTest extends TestCase
         $this->checker = new PayconiqJtiChecker();
     }
 
-    public function testCheckHeader()
+    public function testCheckHeader(): void
     {
         $this->checker->checkHeader('valid');
         $this->expectException(InvalidHeaderException::class);
         $this->checker->checkHeader(null);
     }
 
-    public function testSupportedHeader()
+    public function testSupportedHeader(): void
     {
         $this->assertEquals('https://payconiq.com/jti', $this->checker->supportedHeader());
     }
 
-    public function testProtectedHeaderOnly()
+    public function testProtectedHeaderOnly(): void
     {
         $this->assertFalse($this->checker->protectedHeaderOnly());
     }

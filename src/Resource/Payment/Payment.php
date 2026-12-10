@@ -9,11 +9,9 @@ use Exception;
 use JsonException;
 use Optios\Payconiq\Enum\PaymentStatus;
 use Psr\Http\Message\ResponseInterface;
+use stdClass;
 use ValueError;
 
-/**
- * @SuppressWarnings(PHPMD.ExcessiveParameterList)
- */
 final readonly class Payment
 {
     private function __construct(
@@ -33,8 +31,7 @@ final readonly class Payment
         private ?string $refundLink = null,
         private ?string $checkoutLink = null,
         private ?string $reference = null,
-    ) {
-    }
+    ) {}
 
     /**
      * @throws JsonException
@@ -55,7 +52,7 @@ final readonly class Payment
      * @throws Exception
      * @deprecated Use createFromObject() instead.
      */
-    public static function createFromStdClass(\stdClass $response): self
+    public static function createFromStdClass(stdClass $response): self
     {
         return self::createFromObject($response);
     }
@@ -63,11 +60,6 @@ final readonly class Payment
     /**
      * @throws ValueError if status is unknown (via PaymentStatus::from).
      * @throws Exception  if date parsing fails.
-     *
-     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-     * @SuppressWarnings(PHPMD.NPathComplexity)
-     *
-     * phpcs:disable Generic.Metrics.CyclomaticComplexity
      */
     public static function createFromObject(object $obj): self
     {
@@ -112,7 +104,6 @@ final readonly class Payment
             reference: $reference,
         );
     }
-    // phpcs:enable Generic.Metrics.CyclomaticComplexity
 
     public function toArray(): array
     {

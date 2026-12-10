@@ -33,42 +33,33 @@ use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Contracts\Cache\ItemInterface;
 use Throwable;
 
-/**
- * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
- */
 class PayconiqCallbackSignatureVerifier
 {
-    public const  CERTIFICATES_PRODUCTION_URL = 'https://jwks.bancontact.net';
-    public const  CERTIFICATES_STAGING_URL = 'https://jwks.preprod.bancontact.net';
+    public const CERTIFICATES_PRODUCTION_URL = 'https://jwks.bancontact.net';
+    public const CERTIFICATES_STAGING_URL = 'https://jwks.preprod.bancontact.net';
 
-    private const TIMEOUT = 10;
-    private const CONNECT_TIMEOUT = 2;
+    private const int TIMEOUT = 10;
+    private const int CONNECT_TIMEOUT = 2;
 
-    private ClientInterface $httpClient;
-    private AdapterInterface $cache;
-    private bool $useProd;
-    private JWSLoader $jwsLoader;
+    private readonly ClientInterface $httpClient;
+    private readonly AdapterInterface $cache;
+    private readonly JWSLoader $jwsLoader;
 
     public function __construct(
         string $paymentProfileId,
         ?ClientInterface $httpClient = null,
         ?AdapterInterface $cache = null,
-        bool $useProd = true,
+        private readonly bool $useProd = true,
     ) {
-        if ($httpClient === null) {
-            $httpClient = new Client([
-                RequestOptions::TIMEOUT => self::TIMEOUT,
-                RequestOptions::CONNECT_TIMEOUT => self::CONNECT_TIMEOUT,
-            ]);
-        }
+        $httpClient ??= new Client([
+            RequestOptions::TIMEOUT => self::TIMEOUT,
+            RequestOptions::CONNECT_TIMEOUT => self::CONNECT_TIMEOUT,
+        ]);
 
-        if ($cache === null) {
-            $cache = new FilesystemAdapter();
-        }
+        $cache ??= new FilesystemAdapter();
 
         $this->httpClient = $httpClient;
         $this->cache = $cache;
-        $this->useProd = $useProd;
 
         $this->jwsLoader = $this->initializeJwsLoader($paymentProfileId);
     }
@@ -80,18 +71,16 @@ class PayconiqCallbackSignatureVerifier
 
     /**
      * @param int|null $signature Deprecated since 2.3 and will be removed in 3.0
-     *
-     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function isValid(string $token, ?string $payload = null, ?int $signature = 0): bool
     {
         if (func_num_args() > 2) {
-            self::deprecateSignatureArgument(__METHOD__);
+            $this->deprecateSignatureArgument(__METHOD__);
         }
 
         try {
             $this->loadAndVerify($token, $payload);
-        } catch (Throwable $e) {
+        } catch (Throwable) {
             return false;
         }
 
@@ -102,13 +91,11 @@ class PayconiqCallbackSignatureVerifier
      * @param int|null $signature Deprecated since 2.3 and will be removed in 3.0
      *
      * @throws PayconiqCallbackSignatureVerificationException
-     *
-     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function loadAndVerifyJWS(string $token, ?string $payload = null, ?int $signature = 0): JWS
     {
         if (func_num_args() > 2) {
-            self::deprecateSignatureArgument(__METHOD__);
+            $this->deprecateSignatureArgument(__METHOD__);
         }
 
         try {
@@ -125,15 +112,15 @@ class PayconiqCallbackSignatureVerifier
 
     private function loadAndVerify(string $token, ?string $payload): JWS
     {
-        $token = self::normalizeEcdsaSigIfNeeded($token, 32);
+        $token = $this->normalizeEcdsaSigIfNeeded($token, 32);
 
-        return $this->jwsLoader->loadAndVerify($token, $this->getJWKSet(self::keyId($token)), $payload)->getJws();
+        return $this->jwsLoader->loadAndVerify($token, $this->getJWKSet($this->keyId($token)), $payload)->getJws();
     }
 
     /**
      * Silenced, as Symfony and web-token do: error handlers still log it, but it is not displayed.
      */
-    private static function deprecateSignatureArgument(string $method): void
+    private function deprecateSignatureArgument(string $method): void
     {
         @trigger_error(
             sprintf(
@@ -218,7 +205,7 @@ class PayconiqCallbackSignatureVerifier
      * If the compact JWS uses a DER-encoded ECDSA signature, convert it to JOSE raw (r||s).
      * $partLen: 32 for ES256, 48 for ES384, 66 for ES512.
      */
-    private static function normalizeEcdsaSigIfNeeded(string $compactJws, int $partLen = 32): string
+    private function normalizeEcdsaSigIfNeeded(string $compactJws, int $partLen = 32): string
     {
         [$h, $p, $sB64u] = explode('.', $compactJws, 3) + [null, null, null];
         if ($sB64u === null || $sB64u === '') {
@@ -254,7 +241,7 @@ class PayconiqCallbackSignatureVerifier
     /**
      * The key ID from the token's header, or null if there is none or the token cannot be read.
      */
-    private static function keyId(string $token): ?string
+    private function keyId(string $token): ?string
     {
         try {
             $header = (new CompactSerializer())->unserialize($token)->getSignature(0)->getProtectedHeader();

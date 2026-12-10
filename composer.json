@@ -19,16 +19,16 @@
         }
     ],
     "require": {
-        "php": ">=8.2",
-        "composer/ca-bundle": "^1.1",
+        "php": "^8.3",
         "ext-json": "*",
-        "guzzlehttp/guzzle": "^7.5",
-        "nesbot/carbon": "^3.0",
-        "symfony/cache": "^5.4|^6.0|^7.0",
-        "web-token/jwt-library": "^4.3",
+        "composer/ca-bundle": "^1.5",
+        "guzzlehttp/guzzle": "^7.9 || ^8.0",
         "league/uri": "^7.6",
         "league/uri-components": "^7.6",
-        "phpseclib/phpseclib": "^3.0"
+        "nesbot/carbon": "^3.8",
+        "phpseclib/phpseclib": "^3.0",
+        "symfony/cache": "^6.4 || ^7.4 || ^8.0",
+        "web-token/jwt-library": "^4.3"
     },
     "conflict": {
         "web-token/jwt-checker": "*",
@@ -46,9 +46,29 @@
         }
     },
     "require-dev": {
-        "squizlabs/php_codesniffer": "^3.5",
-        "phpmd/phpmd": "^2.9",
-        "phpunit/phpunit": "^11.2",
-        "spatie/phpunit-snapshot-assertions": "^5.0"
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.4",
+        "phpstan/phpstan-phpunit": "^2.1",
+        "phpstan/phpstan-strict-rules": "^2.1",
+        "phpunit/phpunit": "^12.5",
+        "spatie/phpunit-snapshot-assertions": "^5.4"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "phpstan/extension-installer": true
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "cs": "php-cs-fixer check --diff",
+        "cs-fix": "php-cs-fixer fix",
+        "stan": "phpstan analyse",
+        "check": [
+            "@cs",
+            "@stan",
+            "@test"
+        ]
     }
 }

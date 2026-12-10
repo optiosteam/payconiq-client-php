@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Optios\Payconiq\Request;
 
 use Optios\Payconiq\Request\RequestPayment;
 use PHPUnit\Framework\TestCase;
 use Spatie\Snapshots\MatchesSnapshots;
 
-class RequestPaymentTest extends TestCase
+final class RequestPaymentTest extends TestCase
 {
     use MatchesSnapshots;
 
@@ -14,9 +16,9 @@ class RequestPaymentTest extends TestCase
     {
         $requestPayment = RequestPayment::createForStaticQR(1, 'posId');
 
-        $this->assertEquals(1, $requestPayment->getAmount());
+        $this->assertSame(1, $requestPayment->getAmount());
 
-        $this->assertEquals('EUR', $requestPayment->getCurrency());
+        $this->assertSame('EUR', $requestPayment->getCurrency());
 
         $this->assertNull($requestPayment->getCallbackUrl());
         $requestPayment->setCallbackUrl('some-uri');

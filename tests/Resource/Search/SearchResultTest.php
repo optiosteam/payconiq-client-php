@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Optios\Payconiq\Resource\Search;
 
 use GuzzleHttp\Psr7\Response;
@@ -7,7 +9,7 @@ use Optios\Payconiq\Resource\Search\SearchResult;
 use PHPUnit\Framework\TestCase;
 use Spatie\Snapshots\MatchesSnapshots;
 
-class SearchResultTest extends TestCase
+final class SearchResultTest extends TestCase
 {
     use MatchesSnapshots;
 
@@ -49,10 +51,10 @@ class SearchResultTest extends TestCase
             'number' => 4,
         ])));
 
-        $this->assertEquals(1, $searchResult->getSize());
-        $this->assertEquals(2, $searchResult->getTotalPages());
-        $this->assertEquals(3, $searchResult->getTotalElements());
-        $this->assertEquals(4, $searchResult->getNumber());
+        $this->assertSame(1, $searchResult->getSize());
+        $this->assertSame(2, $searchResult->getTotalPages());
+        $this->assertSame(3, $searchResult->getTotalElements());
+        $this->assertSame(4, $searchResult->getNumber());
         $this->assertMatchesJsonSnapshot($searchResult->toArray());
     }
 }

@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Optios\Payconiq\Exception;
 
 use Optios\Payconiq\Exception\PayconiqApiException;
 use PHPUnit\Framework\TestCase;
 
-class PayconiqApiExceptionTest extends TestCase
+final class PayconiqApiExceptionTest extends TestCase
 {
     public function testException(): void
     {
@@ -16,10 +18,10 @@ class PayconiqApiExceptionTest extends TestCase
             spanId: 'span-id',
         );
 
-        $this->assertEquals('a message', $exception->getPayconiqMessage());
-        $this->assertEquals('code', $exception->getPayconiqCode());
-        $this->assertEquals('trace-id', $exception->getTraceId());
-        $this->assertEquals('span-id', $exception->getSpanId());
+        $this->assertSame('a message', $exception->getPayconiqMessage());
+        $this->assertSame('code', $exception->getPayconiqCode());
+        $this->assertSame('trace-id', $exception->getTraceId());
+        $this->assertSame('span-id', $exception->getSpanId());
         $this->assertTrue($exception->isUseProd());
     }
 }

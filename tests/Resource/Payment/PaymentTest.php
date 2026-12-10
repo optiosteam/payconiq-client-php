@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Optios\Payconiq\Resource\Payment;
 
 use Carbon\Carbon;
@@ -7,32 +9,33 @@ use Optios\Payconiq\Enum\PaymentStatus;
 use Optios\Payconiq\Resource\Payment\Payment;
 use PHPUnit\Framework\TestCase;
 use Spatie\Snapshots\MatchesSnapshots;
+use stdClass;
 
-class PaymentTest extends TestCase
+final class PaymentTest extends TestCase
 {
     use MatchesSnapshots;
 
     public function testPayment(): void
     {
-        $obj = new \stdClass();
+        $obj = new stdClass();
         $obj->paymentId = 'payment-id';
         $obj->createdAt = '2022-01-25';
         $obj->status = 'SUCCEEDED';
         $obj->amount = 10;
-        $obj->creditor = new \stdClass();
+        $obj->creditor = new stdClass();
         $obj->creditor->profileId = 'profile-id';
         $obj->creditor->merchantId = 'merchant-id';
         $obj->creditor->name = 'name';
         $obj->creditor->iban = 'iban';
-        $obj->debtor = new \stdClass();
+        $obj->debtor = new stdClass();
 
         $payment = Payment::createFromObject($obj);
 
-        $this->assertEquals('payment-id', $payment->getPaymentId());
+        $this->assertSame('payment-id', $payment->getPaymentId());
         $this->assertEquals(new Carbon('2022-01-25'), $payment->getCreatedAt());
         $this->assertNull($payment->getExpiresAt());
-        $this->assertEquals('EUR', $payment->getCurrency());
-        $this->assertEquals(PaymentStatus::SUCCEEDED, $payment->getStatus());
+        $this->assertSame('EUR', $payment->getCurrency());
+        $this->assertSame(PaymentStatus::SUCCEEDED, $payment->getStatus());
         $this->assertEquals(
             [
                 'profileId' => 'profile-id',
@@ -50,7 +53,7 @@ class PaymentTest extends TestCase
             ],
             $payment->getDebtor()->toArray(),
         );
-        $this->assertEquals(10, $payment->getAmount());
+        $this->assertSame(10, $payment->getAmount());
         $this->assertNull($payment->getDescription());
         $this->assertNull($payment->getBulkId());
         $this->assertNull($payment->getSelfLink());

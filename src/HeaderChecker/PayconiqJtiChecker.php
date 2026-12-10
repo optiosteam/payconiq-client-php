@@ -9,7 +9,7 @@ use Jose\Component\Checker\InvalidHeaderException;
 
 final class PayconiqJtiChecker implements HeaderChecker
 {
-    private const HEADER_NAME = 'https://payconiq.com/jti';
+    private const string HEADER_NAME = 'https://payconiq.com/jti';
 
     /**
      * {@inheritdoc}

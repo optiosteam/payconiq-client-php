@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Optios\Payconiq;
 
 use DateTime;
@@ -12,18 +14,22 @@ use Optios\Payconiq\Exception\PayconiqApiException;
 use Optios\Payconiq\PayconiqApiClient;
 use Optios\Payconiq\Request\RequestPayment;
 use Optios\Payconiq\Request\SearchPayments;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Spatie\Snapshots\MatchesSnapshots;
 
-class PayconiqApiClientTest extends TestCase
+final class PayconiqApiClientTest extends TestCase
 {
     use MatchesSnapshots;
 
-    private $payconiqApiClient;
-    private $apiKey;
-    private $httpClient;
-    private $useProd;
+    private PayconiqApiClient $payconiqApiClient;
+    private string $apiKey;
+    /**
+     * @var MockObject&Client
+     */
+    private MockObject $httpClient;
 
     protected function setUp(): void
     {
@@ -31,16 +37,17 @@ class PayconiqApiClientTest extends TestCase
 
         $this->apiKey = 'some-api-key';
         $this->httpClient = $this->createMock(Client::class);
-        $this->useProd = false;
+        $useProd = false;
 
         $this->payconiqApiClient = new PayconiqApiClient(
             apiKey: $this->apiKey,
             httpClient: $this->httpClient,
-            useProd: $this->useProd,
+            useProd: $useProd,
         );
     }
 
     #[IgnoreDeprecations]
+    #[AllowMockObjectsWithoutExpectations]
     public function testSetApiKey(): void
     {
         $this->expectUserDeprecationMessage(sprintf(
@@ -68,7 +75,7 @@ class PayconiqApiClientTest extends TestCase
                     RequestOptions::JSON => $requestPayment->toArray(),
                 ],
             )
-            ->willReturnCallback(function ($uri, array $options) {
+            ->willReturnCallback(function ($uri, array $options): Response {
                 $this->assertEquals('https://merchant.api.preprod.bancontact.net/v3/payments/pos', $uri);
                 $this->assertMatchesJsonSnapshot($options);
 
@@ -102,8 +109,8 @@ class PayconiqApiClientTest extends TestCase
             ->willThrowException(
                 new ClientException(
                     'some-message',
-                    $this->createMock(Request::class),
-                    $this->createMock(Response::class),
+                    $this->createStub(Request::class),
+                    $this->createStub(Response::class),
                 ),
             );
 
@@ -126,7 +133,7 @@ class PayconiqApiClientTest extends TestCase
                     ],
                 ],
             )
-            ->willReturnCallback(function ($uri, array $options) {
+            ->willReturnCallback(function ($uri, array $options): Response {
                 $this->assertEquals('https://merchant.api.preprod.bancontact.net/v3/payments/payment-id', $uri);
                 $this->assertMatchesJsonSnapshot($options);
 
@@ -158,8 +165,8 @@ class PayconiqApiClientTest extends TestCase
             ->willThrowException(
                 new ClientException(
                     'some-message',
-                    $this->createMock(Request::class),
-                    $this->createMock(Response::class),
+                    $this->createStub(Request::class),
+                    $this->createStub(Response::class),
                 ),
             );
 
@@ -203,8 +210,8 @@ class PayconiqApiClientTest extends TestCase
             ->willThrowException(
                 new ClientException(
                     'some-message',
-                    $this->createMock(Request::class),
-                    $this->createMock(Response::class),
+                    $this->createStub(Request::class),
+                    $this->createStub(Response::class),
                 ),
             );
 
@@ -230,7 +237,7 @@ class PayconiqApiClientTest extends TestCase
                     RequestOptions::JSON => $searchPayments->toArray(),
                 ],
             )
-            ->willReturnCallback(function ($uri, array $options) {
+            ->willReturnCallback(function ($uri, array $options): Response {
                 $this->assertEquals(
                     'https://merchant.api.preprod.bancontact.net/v3/payments/search?page=0&size=100',
                     $uri,
@@ -267,8 +274,8 @@ class PayconiqApiClientTest extends TestCase
             ->willThrowException(
                 new ClientException(
                     'some-message',
-                    $this->createMock(Request::class),
-                    $this->createMock(Response::class),
+                    $this->createStub(Request::class),
+                    $this->createStub(Response::class),
                 ),
             );
 
@@ -308,8 +315,8 @@ class PayconiqApiClientTest extends TestCase
             ->willThrowException(
                 new ClientException(
                     'some-message',
-                    $this->createMock(Request::class),
-                    $this->createMock(Response::class),
+                    $this->createStub(Request::class),
+                    $this->createStub(Response::class),
                 ),
             );
 

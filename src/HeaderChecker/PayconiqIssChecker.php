@@ -9,8 +9,8 @@ use Jose\Component\Checker\InvalidHeaderException;
 
 final class PayconiqIssChecker implements HeaderChecker
 {
-    private const HEADER_NAME = 'https://payconiq.com/iss';
-    private const ISS_VALUE = 'Payconiq';
+    private const string HEADER_NAME = 'https://payconiq.com/iss';
+    private const string ISS_VALUE = 'Payconiq';
 
     /**
      * {@inheritdoc}

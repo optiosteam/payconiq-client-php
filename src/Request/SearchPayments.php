@@ -10,7 +10,7 @@ use Optios\Payconiq\Enum\PaymentStatus;
 
 final class SearchPayments
 {
-    private const SEARCH_DATE_FORMAT = 'Y-m-d\TH:i:s.v\Z';
+    private const string SEARCH_DATE_FORMAT = 'Y-m-d\TH:i:s.v\Z';
 
     private CarbonImmutable $from;
     private ?CarbonImmutable $to = null;
@@ -101,9 +101,9 @@ final class SearchPayments
     public function setPaymentStatuses(array $paymentStatuses): self
     {
         $this->paymentStatuses = array_map(
-            callback: static fn($status) => $status instanceof PaymentStatus
+            callback: static fn(PaymentStatus|string $status) => $status instanceof PaymentStatus
                 ? $status
-                : PaymentStatus::from((string) $status),
+                : PaymentStatus::from($status),
             array: $paymentStatuses,
         );
         return $this;

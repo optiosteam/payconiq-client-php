@@ -122,8 +122,6 @@ class PayconiqQrCodeGenerator
      * @return array<string, string|int> the D (description), A (amount) and R (reference) parameters that are set
      *
      * @throws InvalidArgumentException
-     *
-     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
      */
     private static function metadataQuery(?string $description, ?int $amount, ?string $reference): array
     {

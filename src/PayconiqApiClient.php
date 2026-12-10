@@ -19,34 +19,26 @@ use Optios\Payconiq\Resource\Search\SearchResult;
 
 class PayconiqApiClient
 {
-    public const  API_VERSION = 'v3';
+    public const API_VERSION = 'v3';
 
-    public const  API_ENDPOINT_PRODUCTION = 'https://merchant.api.bancontact.net/';
-    public const  API_ENDPOINT_STAGING = 'https://merchant.api.preprod.bancontact.net/';
+    public const API_ENDPOINT_PRODUCTION = 'https://merchant.api.bancontact.net/';
+    public const API_ENDPOINT_STAGING = 'https://merchant.api.preprod.bancontact.net/';
 
-    private const TIMEOUT = 10;
-    private const CONNECT_TIMEOUT = 2;
-
-    private string $apiKey;
-    private ClientInterface $httpClient;
-    private bool $useProd;
+    private const int TIMEOUT = 10;
+    private const int CONNECT_TIMEOUT = 2;
+    private readonly ClientInterface $httpClient;
 
     public function __construct(
-        string $apiKey,
+        private string $apiKey,
         ?ClientInterface $httpClient = null,
-        bool $useProd = true,
+        private readonly bool $useProd = true,
     ) {
-        if ($httpClient === null) {
-            $httpClient = new Client([
-                RequestOptions::TIMEOUT => self::TIMEOUT,
-                RequestOptions::CONNECT_TIMEOUT => self::CONNECT_TIMEOUT,
-                RequestOptions::VERIFY => CaBundle::getBundledCaBundlePath(),
-            ]);
-        }
-
-        $this->apiKey = $apiKey;
+        $httpClient ??= new Client([
+            RequestOptions::TIMEOUT => self::TIMEOUT,
+            RequestOptions::CONNECT_TIMEOUT => self::CONNECT_TIMEOUT,
+            RequestOptions::VERIFY => CaBundle::getBundledCaBundlePath(),
+        ]);
         $this->httpClient = $httpClient;
-        $this->useProd = $useProd;
     }
 
     public function getApiEndpointBase(): string
@@ -162,7 +154,7 @@ class PayconiqApiClient
     /**
      * @throws PayconiqApiException
      */
-    public function refundPayment(string $paymentId)
+    public function refundPayment(string $paymentId): bool
     {
         try {
             $this->httpClient->get(

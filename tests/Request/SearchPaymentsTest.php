@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Optios\Payconiq\Request;
 
 use Carbon\Carbon;
@@ -9,7 +11,7 @@ use Optios\Payconiq\Request\SearchPayments;
 use PHPUnit\Framework\TestCase;
 use Spatie\Snapshots\MatchesSnapshots;
 
-class SearchPaymentsTest extends TestCase
+final class SearchPaymentsTest extends TestCase
 {
     use MatchesSnapshots;
 

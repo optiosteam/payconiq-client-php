@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Optios\Payconiq\HeaderChecker;
 
 use Carbon\Carbon;
@@ -8,9 +10,9 @@ use Optios\Payconiq\HeaderChecker\PayconiqIssuedAtChecker;
 use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 
-class PayconiqIssuedAtCheckerTest extends TestCase
+final class PayconiqIssuedAtCheckerTest extends TestCase
 {
-    private $checker;
+    private PayconiqIssuedAtChecker $checker;
 
     protected function setUp(): void
     {
@@ -20,56 +22,56 @@ class PayconiqIssuedAtCheckerTest extends TestCase
     }
 
     #[DoesNotPerformAssertions]
-    public function testCheckHeader()
+    public function testCheckHeader(): void
     {
         $this->checker->checkHeader('2023-08-25T08:28:21.675129Z');
     }
 
     #[DoesNotPerformAssertions]
-    public function testCheckHeaderNanoSeconds()
+    public function testCheckHeaderNanoSeconds(): void
     {
         $this->checker->checkHeader('2023-08-25T08:28:21.675129286Z');
     }
 
     #[DoesNotPerformAssertions]
-    public function testCheckHeaderNanoSecondsOtherTimeZone()
+    public function testCheckHeaderNanoSecondsOtherTimeZone(): void
     {
         $this->checker->checkHeader('2023-08-25T08:28:21.675129286+02:00');
     }
 
-    public function testCheckHeaderException()
+    public function testCheckHeaderException(): void
     {
         $this->expectException(InvalidHeaderException::class);
         $this->expectExceptionMessage('"https://payconiq.com/iat" has an invalid date format');
         $this->checker->checkHeader('Invalid date');
     }
 
-    public function testCheckHeaderWhenInFuture()
+    public function testCheckHeaderWhenInFuture(): void
     {
         $this->expectException(InvalidHeaderException::class);
         $this->expectExceptionMessage('The JWT is issued in the future.');
         $this->checker->checkHeader(Carbon::now('UTC')->addSeconds(90)->format(PayconiqIssuedAtChecker::IAT_FORMAT));
     }
 
-    public function testCheckHeaderWhenInFutureOtherFormat()
+    public function testCheckHeaderWhenInFutureOtherFormat(): void
     {
         $this->expectException(InvalidHeaderException::class);
         $this->expectExceptionMessage('The JWT is issued in the future.');
         $this->checker->checkHeader('3023-08-25T08:28:21.675129286Z');
     }
 
-    public function testSupportedHeader()
+    public function testSupportedHeader(): void
     {
         $this->assertEquals('https://payconiq.com/iat', $this->checker->supportedHeader());
     }
 
-    public function testProtectedHeaderOnly()
+    public function testProtectedHeaderOnly(): void
     {
         $this->assertFalse($this->checker->protectedHeaderOnly());
     }
 
     #[DoesNotPerformAssertions]
-    public function testCheckHeaderWithinClockTolerance()
+    public function testCheckHeaderWithinClockTolerance(): void
     {
         $this->checker->checkHeader(Carbon::now('UTC')->addSeconds(30)->format(PayconiqIssuedAtChecker::IAT_FORMAT));
     }

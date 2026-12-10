@@ -1,0 +1,10 @@
+includes:
+    # Temporary: every error in it gets fixed during 3.0, then the baseline is removed
+    - phpstan-baseline.neon
+
+parameters:
+    level: max
+    paths:
+        - src
+        - tests
+    treatPhpDocTypesAsCertain: false

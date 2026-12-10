@@ -7,18 +7,13 @@ namespace Optios\Payconiq\HeaderChecker;
 use Jose\Component\Checker\HeaderChecker;
 use Jose\Component\Checker\InvalidHeaderException;
 
-/**
- * Class PayconiqSubChecker
- * @package Optios\Payconiq\HeaderChecker
- */
 final readonly class PayconiqSubChecker implements HeaderChecker
 {
-    private const HEADER_NAME = 'https://payconiq.com/sub';
+    private const string HEADER_NAME = 'https://payconiq.com/sub';
 
     public function __construct(
         private string $paymentProfileId,
-    ) {
-    }
+    ) {}
 
     /**
      * {@inheritdoc}

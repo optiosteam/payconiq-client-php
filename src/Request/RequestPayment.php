@@ -6,8 +6,6 @@ namespace Optios\Payconiq\Request;
 
 final class RequestPayment
 {
-    private readonly int $amount;
-    private readonly string $currency;
     private ?string $callbackUrl = null;
     private ?string $reference = null;
     private ?string $description = null;
@@ -17,13 +15,7 @@ final class RequestPayment
     private ?string $shopName = null; // Used for Static QR Sticker
     private ?string $returnUrl = null; // Used for Checkout Flow Online
 
-    public function __construct(
-        int $amount,
-        string $currency = 'EUR',
-    ) {
-        $this->amount = $amount;
-        $this->currency = $currency;
-    }
+    public function __construct(private readonly int $amount, private readonly string $currency = 'EUR') {}
 
     public static function createForStaticQR(int $amount, string $posId, string $currency = 'EUR'): self
     {

@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Optios\Payconiq\HeaderChecker;
 
 use Jose\Component\Checker\InvalidHeaderException;
 use Optios\Payconiq\HeaderChecker\PayconiqIssChecker;
 use PHPUnit\Framework\TestCase;
 
-class PayconiqIssCheckerTest extends TestCase
+final class PayconiqIssCheckerTest extends TestCase
 {
-    private $checker;
+    private PayconiqIssChecker $checker;
 
     protected function setUp(): void
     {
@@ -17,7 +19,7 @@ class PayconiqIssCheckerTest extends TestCase
         $this->checker = new PayconiqIssChecker();
     }
 
-    public function testCheckHeader()
+    public function testCheckHeader(): void
     {
         $this->checker->checkHeader('Payconiq');
         $this->expectException(InvalidHeaderException::class);
@@ -25,19 +27,19 @@ class PayconiqIssCheckerTest extends TestCase
         $this->checker->checkHeader('InvalidPayconiq');
     }
 
-    public function testCheckHeaderWhenNotString()
+    public function testCheckHeaderWhenNotString(): void
     {
         $this->expectException(InvalidHeaderException::class);
         $this->expectExceptionMessage('"https://payconiq.com/iss" must be a string.');
         $this->checker->checkHeader([]);
     }
 
-    public function testSupportedHeader()
+    public function testSupportedHeader(): void
     {
         $this->assertEquals('https://payconiq.com/iss', $this->checker->supportedHeader());
     }
 
-    public function testProtectedHeaderOnly()
+    public function testProtectedHeaderOnly(): void
     {
         $this->assertFalse($this->checker->protectedHeaderOnly());
     }

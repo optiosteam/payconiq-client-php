@@ -1,18 +1,21 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Optios\Payconiq\Resource\Payment;
 
 use Optios\Payconiq\Resource\Payment\Creditor;
 use PHPUnit\Framework\TestCase;
 use Spatie\Snapshots\MatchesSnapshots;
+use stdClass;
 
-class CreditorTest extends TestCase
+final class CreditorTest extends TestCase
 {
     use MatchesSnapshots;
 
     public function testCreditor(): void
     {
-        $obj = new \stdClass();
+        $obj = new stdClass();
         $obj->profileId = 'profile-id';
         $obj->merchantId = 'merchant-id';
         $obj->name = 'name';
@@ -20,10 +23,10 @@ class CreditorTest extends TestCase
 
         $creditor = Creditor::createFromObject($obj);
 
-        $this->assertEquals('profile-id', $creditor->getProfileId());
-        $this->assertEquals('merchant-id', $creditor->getMerchantId());
-        $this->assertEquals('name', $creditor->getName());
-        $this->assertEquals('iban', $creditor->getIban());
+        $this->assertSame('profile-id', $creditor->getProfileId());
+        $this->assertSame('merchant-id', $creditor->getMerchantId());
+        $this->assertSame('name', $creditor->getName());
+        $this->assertSame('iban', $creditor->getIban());
         $this->assertNull($creditor->getCallbackUrl());
 
         $this->assertMatchesJsonSnapshot($creditor->toArray());

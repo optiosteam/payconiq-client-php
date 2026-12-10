@@ -20,8 +20,7 @@ final readonly class SearchResult
         private int $totalElements,
         private int $number,
         private array $details,
-    ) {
-    }
+    ) {}
 
     /**
      * @throws JsonException
@@ -58,7 +57,7 @@ final readonly class SearchResult
             'totalElements' => $this->totalElements,
             'number' => $this->number,
             'details' => array_map(
-                callback: static fn(Payment $payment) => $payment->toArray(),
+                callback: static fn(Payment $payment): array => $payment->toArray(),
                 array: $this->details,
             ),
         ];
