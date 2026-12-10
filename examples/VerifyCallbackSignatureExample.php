@@ -23,7 +23,7 @@ try {
     // not from Bancontact, the message says why
     exit('Invalid signature: ' . $exception->getMessage());
 } catch (PayconiqJWKSetException $exception) {
-    // Bancontact's public keys could not be downloaded or cached: answer with an error, Bancontact retries for 24 hours
+    // Bancontact's public keys could not be loaded right now: answer with an error, Bancontact retries for 24 hours
     exit('Could not verify the signature: ' . $exception->getMessage());
 }
 

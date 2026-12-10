@@ -99,7 +99,7 @@ $search = new SearchPayments(from: $from, to: $to, paymentStatuses: [PaymentStat
 
 `loadAndVerifyJWS()` is replaced by `verify()`, which returns nothing and throws when the callback is not from Bancontact. So the library's interface no longer returns web-token's `JWS` object. The `$payload` argument is required, and the unused `$signature` argument is removed.
 
-When Bancontact's public keys cannot be downloaded, read or loaded from your cache, `verify()` now throws a `PayconiqJWKSetException`. In 2.x it threw a `PayconiqCallbackSignatureVerificationException`, as if the signature was not valid. `isValid()` still returns `false` in that case.
+When Bancontact's public keys cannot be downloaded, read or loaded from your cache, or a new key is not in them yet, `verify()` now throws a `PayconiqJWKSetException`. In 2.x it threw a `PayconiqCallbackSignatureVerificationException`, as if the signature was not valid. `isValid()` still returns `false` in that case.
 
 The message of `PayconiqCallbackSignatureVerificationException` now says why the signature is not valid, for example `The callback signature is not valid: "https://payconiq.com/sub" should match the Payment profile ID`. In 2.x the reason was hidden in a previous exception.
 
@@ -160,7 +160,7 @@ Every exception now implements `PayconiqExceptionInterface`. Catch that instead 
 Other changes:
 
 - **All errors are the library's own exceptions now.** In 2.x, server errors (5xx) and network errors came through as Guzzle exceptions. Now they are:
-  - `PayconiqApiException` for every error status (4xx and 5xx);
+  - `PayconiqApiException` for every status other than 2xx;
   - `PayconiqTransportException` when there is no response.
 - **New exceptions:** `PayconiqInvalidResponseException` (see above), and `PayconiqInvalidArgumentException` for invalid input, such as text that is not valid UTF-8, an API key with a line break, or a QR description that is too long. It extends PHP's `InvalidArgumentException`, so existing catches keep working.
 - **`PayconiqApiException`:**

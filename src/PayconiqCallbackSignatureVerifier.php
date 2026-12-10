@@ -116,20 +116,29 @@ final readonly class PayconiqCallbackSignatureVerifier implements PayconiqCallba
 
         $keyId = $jws->getSignature(0)->getProtectedHeader()['kid'] ?? null;
         $keyId = is_string($keyId) === true ? $keyId : null;
-        $jwkSet = $this->getJWKSet($keyId);
-        if ($keyId !== null && $jwkSet->has($keyId) === false) {
-            throw $this->notValid('its key ID is not in Bancontact\'s key set');
-        }
+        [$jwkSet, $downloaded] = $this->getJWKSet($keyId);
 
         try {
+            // every key in Bancontact's key set is trusted: the key ID only decides when it is fetched again
             $verified = $this->jwsVerifier->verify($jws, $jwkSet, 0, $payload)->isVerified();
         } catch (Throwable $exception) {
             throw $this->notValid($exception->getMessage(), $exception);
         }
 
-        if ($verified === false) {
+        if ($verified === true) {
+            return;
+        }
+
+        if ($keyId === null || $jwkSet->has($keyId) === true) {
             throw $this->notValid('it does not match the body');
         }
+
+        if ($downloaded === false) {
+            // Bancontact may have added the key since, and sends the callback again after an error
+            throw new PayconiqJWKSetException('The key ID is not in the key set, which was fetched less than 5 minutes ago.');
+        }
+
+        throw $this->notValid('its key ID is not in Bancontact\'s key set');
     }
 
     private function notValid(string $reason, ?Throwable $previous = null): PayconiqCallbackSignatureVerificationException
@@ -145,26 +154,32 @@ final readonly class PayconiqCallbackSignatureVerifier implements PayconiqCallba
      * fetches the key set again. After a fetch that worked, the next one waits 5 minutes, so tokens with unknown key
      * IDs cannot flood the key server.
      *
+     * @return array{JWKSet, bool} the key set, and whether it was fetched during this call
+     *
      * @throws PayconiqJWKSetException
      */
-    private function getJWKSet(?string $keyId): JWKSet
+    private function getJWKSet(?string $keyId): array
     {
         try {
-            $jwkSet = $this->fetchJWKSet(refresh: false);
+            $jwkSet = $this->cachedJWKSet();
+            if ($jwkSet === null) {
+                return [$this->fetchJWKSet(), true];
+            }
+
             if ($keyId === null || $jwkSet->has($keyId) === true) {
-                return $jwkSet;
+                return [$jwkSet, false];
             }
 
-            $refetched = $this->cache->getItem($this->keySetCacheKey() . '_refetched');
-            if ($refetched->isHit() === true) {
-                return $jwkSet;
+            $refetchedKey = $this->keySetCacheKey() . '_refetched';
+            if ($this->cache->getItem($refetchedKey)->isHit() === true) {
+                return [$jwkSet, false];
             }
 
-            $jwkSet = $this->fetchJWKSet(refresh: true);
+            $jwkSet = $this->fetchJWKSet();
             // the 5 minutes start after a fetch that worked, so a failed fetch is tried again with the next callback
-            $this->cache->save($refetched->set(true)->expiresAfter(self::KEY_SET_REFETCH_INTERVAL_SECONDS));
+            $this->saveInCache($refetchedKey, true, self::KEY_SET_REFETCH_INTERVAL_SECONDS);
 
-            return $jwkSet;
+            return [$jwkSet, true];
         } catch (PayconiqJWKSetException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -178,18 +193,21 @@ final readonly class PayconiqCallbackSignatureVerifier implements PayconiqCallba
     }
 
     /**
-     * @param bool $refresh fetch the key set even when it is cached
-     *
      * @throws PayconiqJWKSetException
      */
-    private function fetchJWKSet(bool $refresh): JWKSet
+    private function cachedJWKSet(): ?JWKSet
     {
         $item = $this->cache->getItem($this->keySetCacheKey());
-        $cached = $item->isHit() === true ? $item->get() : null;
-        if ($refresh === false && is_string($cached) === true) {
-            return $this->parseJWKSet($cached);
-        }
+        $json = $item->isHit() === true ? $item->get() : null;
 
+        return is_string($json) === true ? $this->parseJWKSet($json) : null;
+    }
+
+    /**
+     * @throws PayconiqJWKSetException
+     */
+    private function fetchJWKSet(): JWKSet
+    {
         $url = $this->environment->keySetUrl();
         try {
             $response = $this->httpClient->sendRequest($this->requestFactory->createRequest('GET', $url));
@@ -209,9 +227,22 @@ final readonly class PayconiqCallbackSignatureVerifier implements PayconiqCallba
         $json = (string) $response->getBody();
         // parsed before caching, so an invalid response is not cached
         $jwkSet = $this->parseJWKSet($json);
-        $this->cache->save($item->set($json)->expiresAfter(self::KEY_SET_CACHE_SECONDS));
+        $this->saveInCache($this->keySetCacheKey(), $json, self::KEY_SET_CACHE_SECONDS);
 
         return $jwkSet;
+    }
+
+    /**
+     * A cache that cannot be written is ignored, like a save() that returns false: the key set is then fetched again
+     * next time.
+     */
+    private function saveInCache(string $key, mixed $value, int $seconds): void
+    {
+        try {
+            $this->cache->save($this->cache->getItem($key)->set($value)->expiresAfter($seconds));
+        } catch (Throwable) {
+            // nothing to do
+        }
     }
 
     /**

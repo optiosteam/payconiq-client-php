@@ -25,7 +25,8 @@ interface PayconiqCallbackSignatureVerifierInterface
      * @param string $payload the raw callback body
      *
      * @throws PayconiqCallbackSignatureVerificationException when the signature is not valid; the message says why
-     * @throws PayconiqJWKSetException when Bancontact's key set could not be fetched, read or cached
+     * @throws PayconiqJWKSetException when Bancontact's key set could not be fetched, read or cached, or does not have
+     *                                 the token's key yet; Bancontact sends the callback again after an error
      */
     public function verify(string $token, string $payload): void;
 }

@@ -175,11 +175,50 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
     {
         // the key set is fetched again for the unknown key ID, and still does not have it
         $verifier = $this->verifier(new MockHandler([$this->keySetResponse($this->key), $this->keySetResponse($this->key)]));
+        $unknownKey = (new JWKFactory())->ec('P-256', ['kid' => 'k9', 'use' => 'sig', 'alg' => 'ES256']);
 
         $this->expectException(PayconiqCallbackSignatureVerificationException::class);
         $this->expectExceptionMessage('The callback signature is not valid: its key ID is not in Bancontact\'s key set');
 
+        $verifier->verify($this->signedToken($unknownKey, headers: ['kid' => 'k9']), self::PAYLOAD);
+    }
+
+    public function testTokenThatAKeyInTheSetVerifiesIsValidWhateverItsKeyId(): void
+    {
+        // the key ID only decides when the key set is fetched again, not which keys are trusted
+        $verifier = $this->verifier(new MockHandler([$this->keySetResponse($this->key), $this->keySetResponse($this->key)]));
+
         $verifier->verify($this->signedToken(headers: ['kid' => 'k9']), self::PAYLOAD);
+        $this->addToAssertionCount(1);
+    }
+
+    public function testUnknownKeyIdWithinThe5MinutesIsAKeySetError(): void
+    {
+        $newKey = (new JWKFactory())->ec('P-256', ['kid' => 'k2', 'use' => 'sig', 'alg' => 'ES256']);
+        $junkKey = (new JWKFactory())->ec('P-256', ['kid' => 'junk', 'use' => 'sig', 'alg' => 'ES256']);
+        $handler = new MockHandler([
+            $this->keySetResponse($this->key),
+            $this->keySetResponse($this->key),
+            $this->keySetResponse($this->key, $newKey),
+        ]);
+        $verifier = $this->verifier($handler);
+
+        $verifier->verify($this->signedToken(), self::PAYLOAD);
+        // a junk key ID fetches the key set again, which starts the 5 minutes
+        self::assertFalse($verifier->isValid($this->signedToken($junkKey, headers: ['kid' => 'junk']), self::PAYLOAD));
+
+        // Bancontact switches to a new key within those 5 minutes: an error that makes Bancontact send the callback
+        // again, instead of rejecting a genuine callback
+        try {
+            $verifier->verify($this->signedToken($newKey, headers: ['kid' => 'k2']), self::PAYLOAD);
+            self::fail('Expected a PayconiqJWKSetException');
+        } catch (PayconiqJWKSetException $exception) {
+            self::assertSame(
+                'The key ID is not in the key set, which was fetched less than 5 minutes ago.',
+                $exception->getMessage(),
+            );
+        }
+        self::assertCount(1, $handler);
     }
 
     public function testTokenWithoutPayconiqHeaders(): void
@@ -254,7 +293,12 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
 
         self::assertTrue($verifier->isValid($this->signedToken($oldKey, headers: ['kid' => 'k0']), self::PAYLOAD));
         // the new key ID fetches the key set again, but the key server is down
-        self::assertFalse($verifier->isValid($this->signedToken(), self::PAYLOAD));
+        try {
+            $verifier->verify($this->signedToken(), self::PAYLOAD);
+            self::fail('Expected a PayconiqJWKSetException');
+        } catch (PayconiqJWKSetException $exception) {
+            self::assertStringContainsString('answered HTTP 503', $exception->getMessage());
+        }
         // the key server is up again: the 5 minutes only start after a fetch that worked
         self::assertTrue($verifier->isValid($this->signedToken(), self::PAYLOAD));
         self::assertCount(0, $handler);
@@ -301,6 +345,20 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
         $this->expectExceptionMessage('The key set is not valid');
 
         $verifier->verify($this->signedToken(), self::PAYLOAD);
+    }
+
+    public function testCacheThatCannotBeWrittenIsIgnored(): void
+    {
+        $arrayAdapter = new ArrayAdapter();
+        $cache = self::createStub(CacheItemPoolInterface::class);
+        $cache->method('getItem')->willReturnCallback($arrayAdapter->getItem(...));
+        $cache->method('save')->willThrowException(new RuntimeException('Read-only'));
+        $verifier = $this->verifier(new MockHandler([$this->keySetResponse($this->key), $this->keySetResponse($this->key)]), $cache);
+
+        // the keys were downloaded, so the callback is verified; nothing is cached, so the next one downloads them again
+        $verifier->verify($this->signedToken(), self::PAYLOAD);
+        $verifier->verify($this->signedToken(), self::PAYLOAD);
+        self::assertCount(2, $this->sentRequests());
     }
 
     public function testCacheFailureIsAKeySetError(): void

@@ -128,6 +128,19 @@ final class PayconiqQrCodeGeneratorTest extends TestCase
         self::assertStringContainsString(rawurlencode(rawurlencode($text)), $link);
     }
 
+    public function testGenerateQrCodeWithMetadataCountsUtf8CharactersWhateverTheInternalEncoding(): void
+    {
+        $encoding = mb_internal_encoding();
+        mb_internal_encoding('ISO-8859-1');
+        try {
+            $link = PayconiqQrCodeGenerator::generateQrCodeWithMetadata('abc123', description: str_repeat('é', 35));
+        } finally {
+            mb_internal_encoding($encoding);
+        }
+
+        self::assertStringContainsString(rawurlencode(rawurlencode(str_repeat('é', 35))), $link);
+    }
+
     public function testGenerateQrCodeWithMetadataRejectsAProfileIdThatCannotBeInAUrl(): void
     {
         // for example read from a secret file with a line break at the end

@@ -122,7 +122,7 @@ final class PayconiqQrCodeGenerator
     {
         $query = [];
         if ($description !== null && $description !== '') {
-            if (mb_strlen($description) > 35) {
+            if (mb_strlen($description, 'UTF-8') > 35) {
                 throw new PayconiqInvalidArgumentException('Description max length is 35 characters');
             }
 
@@ -138,7 +138,7 @@ final class PayconiqQrCodeGenerator
         }
 
         if ($reference !== null && $reference !== '') {
-            if (mb_strlen($reference) > 35) {
+            if (mb_strlen($reference, 'UTF-8') > 35) {
                 throw new PayconiqInvalidArgumentException('Reference max length is 35 characters');
             }
 
