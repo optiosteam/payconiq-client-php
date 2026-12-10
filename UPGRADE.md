@@ -8,6 +8,7 @@
 - Guzzle 7.9 or higher (Guzzle 8 works too).
 - Symfony Cache 6.4, 7.4 or 8.0. It is always required, even if you pass your own cache.
 - Carbon 3.8 or higher.
+- The `mbstring` extension, or `symfony/polyfill-mbstring`, which Carbon already installs.
 
 ## The environment is an enum
 
@@ -56,7 +57,7 @@ $client = new PayconiqApiClient($apiKey, httpClient: $guzzle);
 $verifier = new PayconiqCallbackSignatureVerifier($paymentProfileId, httpClient: $guzzle, cache: $cache);
 ```
 
-The library now handles HTTP error statuses itself, so Guzzle's `http_errors` option no longer matters.
+The library now handles HTTP error statuses itself, so Guzzle's `http_errors` option no longer matters. Redirects are no longer followed: any answer other than 2xx throws a `PayconiqApiException`. Bancontact's API does not redirect.
 
 ## Requests are immutable
 
@@ -96,7 +97,11 @@ $search = new SearchPayments(from: $from, to: $to, paymentStatuses: [PaymentStat
 
 The `$payload` argument is required, and the unused `$signature` argument is removed.
 
-When Bancontact's public keys cannot be downloaded or read, `loadAndVerifyJWS()` now throws a `PayconiqJWKSetException`. In 2.x it threw a `PayconiqCallbackSignatureVerificationException`, as if the signature was not valid. `isValid()` still returns `false` in that case.
+When Bancontact's public keys cannot be downloaded, read or loaded from your cache, `loadAndVerifyJWS()` now throws a `PayconiqJWKSetException`. In 2.x it threw a `PayconiqCallbackSignatureVerificationException`, as if the signature was not valid. `isValid()` still returns `false` in that case.
+
+The message of `PayconiqCallbackSignatureVerificationException` now says why the signature is not valid, for example `The callback signature is not valid: "https://payconiq.com/sub" should match the Payment profile ID`. In 2.x the reason was hidden in a previous exception.
+
+A callback without one of the five Payconiq headers (`https://payconiq.com/sub`, `iss`, `iat`, `jti` and `path`) is now rejected. 2.x only checked the headers that were there. Bancontact sends all five with every callback.
 
 ```php
 // 2.x
@@ -132,6 +137,8 @@ Responses and callbacks are now checked while they are read. A body that is not 
 
 The colour has had no effect since 2.3, and is now removed: the `QrImageColor` enum and the `$color` argument of all `PayconiqQrCodeGenerator` methods. Remove the argument from your calls.
 
+The 35-character limit of the description and the reference now counts characters instead of bytes, so a text with accents is no longer rejected too early.
+
 ## Exceptions
 
 Every exception now implements `PayconiqExceptionInterface`. Catch that instead of `PayconiqBaseException`, which is removed.
@@ -149,13 +156,13 @@ Other changes:
 - **All errors are the library's own exceptions now.** In 2.x, server errors (5xx) and network errors came through as Guzzle exceptions. Now they are:
   - `PayconiqApiException` for every error status (4xx and 5xx);
   - `PayconiqTransportException` when there is no response.
-- **New exceptions:** `PayconiqInvalidResponseException` (see above), and `PayconiqInvalidArgumentException` for invalid input to `SearchPayments` and `PayconiqQrCodeGenerator`. It extends PHP's `InvalidArgumentException`, so existing catches keep working.
+- **New exceptions:** `PayconiqInvalidResponseException` (see above), and `PayconiqInvalidArgumentException` for invalid input, such as text that is not valid UTF-8, an API key with a line break, or a QR description that is too long. It extends PHP's `InvalidArgumentException`, so existing catches keep working.
 - **`PayconiqApiException`:**
   - New `getStatusCode()`, which returns the HTTP status code.
   - The message is now the library's own, for example `Bancontact answered HTTP 404 to GET /payments/abc: Payment not found (PAYMENT_NOT_FOUND)`.
   - Its constructor is private.
 - **`isUseProd()` is removed** from all exceptions, and so is the `$useProd` first argument of their constructors. Create them like any PHP exception, for example `new PayconiqJWKSetException($message, previous: $previous)`.
-- **Exceptions extend `RuntimeException`** (or a child of it) instead of `Exception`.
+- **Exceptions extend PHP's matching exception** instead of `Exception`: `PayconiqInvalidArgumentException` extends `InvalidArgumentException`, `PayconiqInvalidResponseException` extends `UnexpectedValueException`, and the others extend `RuntimeException`.
 
 ## Final classes and interfaces
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Optios\Payconiq;
 
+use League\Uri\Contracts\UriException;
 use League\Uri\Http;
 use League\Uri\Modifier;
 use Optios\Payconiq\Enum\QrImageFormat;
@@ -25,6 +26,8 @@ final class PayconiqQrCodeGenerator
      * Used for:
      * - On a display (https://docs.bancontactpro.com/guides/instore/ondisplay052025v4)
      * - Online sales (https://docs.bancontactpro.com/guides/online/onlinesales)
+     *
+     * @throws PayconiqInvalidArgumentException when the link cannot be read as a URL
      */
     public static function customizePaymentQrLink(
         string $qrLink,
@@ -55,7 +58,8 @@ final class PayconiqQrCodeGenerator
      *
      * @param int|null $amount in euro cents
      *
-     * @throws PayconiqInvalidArgumentException
+     * @throws PayconiqInvalidArgumentException for metadata that is not valid, or a payment profile ID that cannot be
+     *                                          used in a URL
      */
     public static function generateQRCodeWithMetadata(
         string $paymentProfileId,
@@ -65,7 +69,7 @@ final class PayconiqQrCodeGenerator
         QrImageFormat $format = QrImageFormat::PNG,
         QrImageSize $size = QrImageSize::SMALL,
     ): string {
-        $payload = Modifier::wrap(Http::new(self::LOCATION_URL_SCHEME_METADATA . $paymentProfileId))
+        $payload = self::modifier(self::LOCATION_URL_SCHEME_METADATA . $paymentProfileId)
             ->mergeQueryParameters(self::metadataQuery($description, $amount, $reference))
             ->toString();
 
@@ -74,21 +78,39 @@ final class PayconiqQrCodeGenerator
 
     private static function generatorLink(string $payload, QrImageFormat $format, QrImageSize $size): string
     {
-        $link = Modifier::wrap(Http::new(self::QRCODE_GENERATOR_URL))
+        $link = self::modifier(self::QRCODE_GENERATOR_URL)
             ->mergeQueryParameters(['c' => $payload])
             ->toString();
 
         return self::addImageParameters($link, $format, $size);
     }
 
+    /**
+     * @throws PayconiqInvalidArgumentException
+     */
     private static function addImageParameters(string $qrLink, QrImageFormat $format, QrImageSize $size): string
     {
-        return Modifier::wrap(Http::new($qrLink))
+        return self::modifier($qrLink)
             ->mergeQueryParameters([
                 'f' => $format->value,
                 's' => $size->value,
             ])
             ->toString();
+    }
+
+    /**
+     * @throws PayconiqInvalidArgumentException
+     */
+    private static function modifier(string $link): Modifier
+    {
+        try {
+            return Modifier::wrap(Http::new($link));
+        } catch (UriException $exception) {
+            throw new PayconiqInvalidArgumentException(
+                sprintf('The link is not valid: %s', $exception->getMessage()),
+                previous: $exception,
+            );
+        }
     }
 
     /**
@@ -100,7 +122,7 @@ final class PayconiqQrCodeGenerator
     {
         $query = [];
         if ($description !== null && $description !== '') {
-            if (strlen($description) > 35) {
+            if (mb_strlen($description) > 35) {
                 throw new PayconiqInvalidArgumentException('Description max length is 35 characters');
             }
 
@@ -116,7 +138,7 @@ final class PayconiqQrCodeGenerator
         }
 
         if ($reference !== null && $reference !== '') {
-            if (strlen($reference) > 35) {
+            if (mb_strlen($reference) > 35) {
                 throw new PayconiqInvalidArgumentException('Reference max length is 35 characters');
             }
 

@@ -8,7 +8,7 @@ use JsonException;
 use RuntimeException;
 
 /**
- * The Bancontact API answered with an error status. The exception code is the HTTP status code.
+ * The Bancontact API answered with a status other than 2xx. The exception code is the HTTP status code.
  */
 final class PayconiqApiException extends RuntimeException implements PayconiqExceptionInterface
 {

@@ -17,14 +17,19 @@ final readonly class SearchPayments
     private ?CarbonImmutable $to;
 
     /**
-     * @param list<PaymentStatus> $paymentStatuses
+     * @var list<PaymentStatus>
+     */
+    private array $paymentStatuses;
+
+    /**
+     * @param array<PaymentStatus> $paymentStatuses
      *
      * @throws PayconiqInvalidArgumentException
      */
     public function __construct(
         DateTimeInterface $from,
         ?DateTimeInterface $to = null,
-        private array $paymentStatuses = [],
+        array $paymentStatuses = [],
         private ?string $reference = null,
     ) {
         foreach ($paymentStatuses as $status) {
@@ -33,6 +38,8 @@ final readonly class SearchPayments
             }
         }
 
+        // a list, so it is sent as a JSON array, also after array_filter()
+        $this->paymentStatuses = array_values($paymentStatuses);
         $this->from = CarbonImmutable::instance($from)->utc();
         $this->to = $to !== null ? CarbonImmutable::instance($to)->utc() : null;
     }

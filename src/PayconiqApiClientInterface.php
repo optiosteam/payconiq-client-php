@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Optios\Payconiq;
 
 use Optios\Payconiq\Exception\PayconiqApiException;
+use Optios\Payconiq\Exception\PayconiqInvalidArgumentException;
 use Optios\Payconiq\Exception\PayconiqInvalidResponseException;
 use Optios\Payconiq\Exception\PayconiqTransportException;
 use Optios\Payconiq\Request\RequestPayment;
@@ -18,6 +19,7 @@ interface PayconiqApiClientInterface
      * Creates a payment. A payment with a POS ID is created for that static QR code sticker.
      *
      * @throws PayconiqApiException
+     * @throws PayconiqInvalidArgumentException when a text is not valid UTF-8
      * @throws PayconiqInvalidResponseException
      * @throws PayconiqTransportException
      */
@@ -40,6 +42,7 @@ interface PayconiqApiClientInterface
      * @param int $page starts at 0
      *
      * @throws PayconiqApiException
+     * @throws PayconiqInvalidArgumentException when the reference is not valid UTF-8
      * @throws PayconiqInvalidResponseException
      * @throws PayconiqTransportException
      */

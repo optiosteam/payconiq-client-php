@@ -141,11 +141,11 @@ $payload = file_get_contents('php://input');
 try {
     $verifier->loadAndVerifyJWS($signature, $payload);
 } catch (PayconiqCallbackSignatureVerificationException $exception) {
-    // not from Bancontact, the reason is in $exception->getPrevious()
+    // not from Bancontact, the message says why
     http_response_code(400);
     exit;
 } catch (PayconiqJWKSetException $exception) {
-    // Bancontact's public keys could not be downloaded: answer with an error, Bancontact retries for 24 hours
+    // Bancontact's public keys could not be downloaded or cached: answer with an error, Bancontact retries for 24 hours
     http_response_code(503);
     exit;
 }
@@ -190,7 +190,7 @@ Every exception this library throws implements `PayconiqExceptionInterface`, so 
 | `PayconiqTransportException` | The request got no response, for example because of a timeout. |
 | `PayconiqInvalidResponseException` | A response or callback body does not have the expected format. |
 | `PayconiqCallbackSignatureVerificationException` | A callback signature is not valid. |
-| `PayconiqJWKSetException` | Bancontact's public keys could not be downloaded or read, so a callback could not be verified. |
+| `PayconiqJWKSetException` | Bancontact's public keys could not be downloaded, read or cached, so a callback could not be verified. |
 | `PayconiqInvalidArgumentException` | You passed a value that is not valid, such as a QR description longer than 35 characters. |
 
 ```php

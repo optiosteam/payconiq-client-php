@@ -104,6 +104,32 @@ final class PayconiqQrCodeGeneratorTest extends TestCase
         yield 'no metadata' => [null, null, null, QrImageFormat::PNG, QrImageSize::SMALL, $link . '&f=PNG&s=S'];
     }
 
+    public function testGenerateQRCodeWithMetadataCountsCharactersNotBytes(): void
+    {
+        $text = str_repeat('é', 35);
+
+        $link = PayconiqQrCodeGenerator::generateQRCodeWithMetadata('abc123', description: $text, reference: $text);
+
+        self::assertStringContainsString(rawurlencode(rawurlencode($text)), $link);
+    }
+
+    public function testGenerateQRCodeWithMetadataRejectsAProfileIdThatCannotBeInAUrl(): void
+    {
+        // for example read from a secret file with a line break at the end
+        $this->expectException(PayconiqInvalidArgumentException::class);
+        $this->expectExceptionMessage('The link is not valid');
+
+        PayconiqQrCodeGenerator::generateQRCodeWithMetadata("abc123\n");
+    }
+
+    public function testCustomizePaymentQrLinkRejectsAnInvalidLink(): void
+    {
+        $this->expectException(PayconiqInvalidArgumentException::class);
+        $this->expectExceptionMessage('The link is not valid: ');
+
+        PayconiqQrCodeGenerator::customizePaymentQrLink('http://exa mple.com:99999/x');
+    }
+
     #[DataProvider('invalidMetadataProvider')]
     public function testGenerateQRCodeWithMetadataRejectsInvalidMetadata(
         ?string $description,
@@ -128,5 +154,6 @@ final class PayconiqQrCodeGeneratorTest extends TestCase
         yield 'too small amount' => ['xxx', 0, null, 'Amount must be between 1 - 999999 Euro cents'];
         yield 'too big amount' => ['xxx', 1000000, null, 'Amount must be between 1 - 999999 Euro cents'];
         yield 'too long reference' => ['xxx', 9900, $tooLong, 'Reference max length is 35 characters'];
+        yield 'too long description with accents' => [str_repeat('é', 36), null, null, 'Description max length is 35 characters'];
     }
 }

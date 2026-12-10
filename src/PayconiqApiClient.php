@@ -8,8 +8,10 @@ use Composer\CaBundle\CaBundle;
 use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\RequestOptions;
+use JsonException;
 use Optios\Payconiq\Enum\Environment;
 use Optios\Payconiq\Exception\PayconiqApiException;
+use Optios\Payconiq\Exception\PayconiqInvalidArgumentException;
 use Optios\Payconiq\Exception\PayconiqTransportException;
 use Optios\Payconiq\Request\RequestPayment;
 use Optios\Payconiq\Request\SearchPayments;
@@ -35,6 +37,8 @@ final readonly class PayconiqApiClient implements PayconiqApiClientInterface
     /**
      * @param ClientInterface|null $httpClient any PSR-18 client, such as a Guzzle client; by default a Guzzle client
      *                                         with a 10 second timeout
+     *
+     * @throws PayconiqInvalidArgumentException when the API key cannot be sent in a header
      */
     public function __construct(
         #[SensitiveParameter]
@@ -44,6 +48,13 @@ final readonly class PayconiqApiClient implements PayconiqApiClientInterface
         ?RequestFactoryInterface $requestFactory = null,
         ?StreamFactoryInterface $streamFactory = null,
     ) {
+        // checked here, because some HTTP libraries put the invalid header value, so the key, in their error message
+        if (preg_match('/\A[\x21-\x7E]*\z/', $apiKey) !== 1) {
+            throw new PayconiqInvalidArgumentException(
+                'The API key contains characters that cannot be sent in a header, such as a space or a line break.',
+            );
+        }
+
         $this->httpClient = $httpClient ?? new Client([
             RequestOptions::TIMEOUT => self::TIMEOUT,
             RequestOptions::CONNECT_TIMEOUT => self::CONNECT_TIMEOUT,
@@ -96,6 +107,7 @@ final readonly class PayconiqApiClient implements PayconiqApiClientInterface
      * @return string the response body
      *
      * @throws PayconiqApiException
+     * @throws PayconiqInvalidArgumentException
      * @throws PayconiqTransportException
      */
     private function send(string $method, string $path, ?array $body = null): string
@@ -106,9 +118,18 @@ final readonly class PayconiqApiClient implements PayconiqApiClientInterface
             ->withHeader('Accept', 'application/json');
 
         if ($body !== null) {
+            try {
+                $json = json_encode($body, JSON_THROW_ON_ERROR);
+            } catch (JsonException $exception) {
+                throw new PayconiqInvalidArgumentException(
+                    sprintf('%s %s cannot be sent as JSON: %s', $method, $path, $exception->getMessage()),
+                    previous: $exception,
+                );
+            }
+
             $request = $request
                 ->withHeader('Content-Type', 'application/json')
-                ->withBody($this->streamFactory->createStream(json_encode($body, JSON_THROW_ON_ERROR)));
+                ->withBody($this->streamFactory->createStream($json));
         }
 
         try {
@@ -120,9 +141,11 @@ final readonly class PayconiqApiClient implements PayconiqApiClientInterface
             );
         }
 
+        $statusCode = $response->getStatusCode();
         $contents = (string) $response->getBody();
-        if ($response->getStatusCode() >= 400) {
-            throw PayconiqApiException::fromResponse($method, $path, $response->getStatusCode(), $contents);
+        // a PSR-18 client does not follow redirects, so anything other than 2xx is an error
+        if ($statusCode < 200 || $statusCode >= 300) {
+            throw PayconiqApiException::fromResponse($method, $path, $statusCode, $contents);
         }
 
         return $contents;

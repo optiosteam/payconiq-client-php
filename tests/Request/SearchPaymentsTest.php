@@ -57,6 +57,18 @@ final class SearchPaymentsTest extends TestCase
         );
     }
 
+    public function testPaymentStatusesWithGapsAreSentAsAList(): void
+    {
+        // what array_filter() leaves behind
+        $searchPayments = new SearchPayments(
+            new DateTime('2022-01-25'),
+            paymentStatuses: [1 => PaymentStatus::SUCCEEDED, 3 => PaymentStatus::FAILED],
+        );
+
+        self::assertSame([PaymentStatus::SUCCEEDED, PaymentStatus::FAILED], $searchPayments->getPaymentStatuses());
+        self::assertSame(['SUCCEEDED', 'FAILED'], $searchPayments->toArray()['paymentStatuses']);
+    }
+
     public function testRejectsPaymentStatusesThatAreNotEnumCases(): void
     {
         $this->expectException(PayconiqInvalidArgumentException::class);

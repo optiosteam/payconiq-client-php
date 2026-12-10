@@ -16,6 +16,7 @@ use GuzzleHttp\Psr7\Response;
 use Optios\Payconiq\Enum\Environment;
 use Optios\Payconiq\Enum\PaymentStatus;
 use Optios\Payconiq\Exception\PayconiqApiException;
+use Optios\Payconiq\Exception\PayconiqInvalidArgumentException;
 use Optios\Payconiq\Exception\PayconiqInvalidResponseException;
 use Optios\Payconiq\Exception\PayconiqTransportException;
 use Optios\Payconiq\PayconiqApiClient;
@@ -212,6 +213,50 @@ final class PayconiqApiClientTest extends TestCase
             self::assertSame(502, $exception->getStatusCode());
             self::assertNull($exception->getPayconiqCode());
             self::assertNull($exception->getTraceId());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function redirectProvider(): iterable
+    {
+        yield 'found' => [302];
+        yield 'not modified' => [304];
+    }
+
+    #[DataProvider('redirectProvider')]
+    public function testRedirectIsAnError(int $statusCode): void
+    {
+        // a PSR-18 client does not follow redirects, so a redirect must not look like a cancelled payment
+        $this->mockHandler->append(new Response($statusCode, ['Location' => 'https://elsewhere.example/']));
+
+        $this->expectException(PayconiqApiException::class);
+        $this->expectExceptionMessage(sprintf('Bancontact answered HTTP %d to DELETE /payments/payment-id', $statusCode));
+
+        $this->client->cancelPayment('payment-id');
+    }
+
+    public function testApiKeyWithALineBreak(): void
+    {
+        // for example read from a secret file; the message must not contain the key
+        $this->expectException(PayconiqInvalidArgumentException::class);
+        $this->expectExceptionMessage('The API key contains characters that cannot be sent in a header, such as a space or a line break.');
+
+        new PayconiqApiClient("some-api-key\n", Environment::PREPRODUCTION, $this->createHttpClient());
+    }
+
+    public function testRequestThatIsNotValidUtf8(): void
+    {
+        try {
+            $this->client->requestPayment(new RequestPayment(amount: 10, description: "caf\xE9"));
+            self::fail('Expected a PayconiqInvalidArgumentException');
+        } catch (PayconiqInvalidArgumentException $exception) {
+            self::assertSame(
+                'POST /payments cannot be sent as JSON: Malformed UTF-8 characters, possibly incorrectly encoded',
+                $exception->getMessage(),
+            );
+            self::assertSame([], $this->history->getArrayCopy());
         }
     }
 

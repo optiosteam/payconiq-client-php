@@ -20,10 +20,10 @@ $payload = '{"paymentId":"5bdb1685b93d1c000bde96f2","amount":100,"createdAt":"20
 try {
     $verifier->loadAndVerifyJWS($signature, $payload);
 } catch (PayconiqCallbackSignatureVerificationException $exception) {
-    // not from Bancontact, the reason is in $exception->getPrevious()
+    // not from Bancontact, the message says why
     exit('Invalid signature: ' . $exception->getMessage());
 } catch (PayconiqJWKSetException $exception) {
-    // Bancontact's public keys could not be downloaded: answer with an error, Bancontact retries for 24 hours
+    // Bancontact's public keys could not be downloaded or cached: answer with an error, Bancontact retries for 24 hours
     exit('Could not verify the signature: ' . $exception->getMessage());
 }
 

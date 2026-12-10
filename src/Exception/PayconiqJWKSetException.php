@@ -7,6 +7,6 @@ namespace Optios\Payconiq\Exception;
 use RuntimeException;
 
 /**
- * Bancontact's key set (JWKS) could not be fetched or is not valid.
+ * Bancontact's key set (JWKS) could not be fetched, is not valid, or the cache failed.
  */
 final class PayconiqJWKSetException extends RuntimeException implements PayconiqExceptionInterface {}

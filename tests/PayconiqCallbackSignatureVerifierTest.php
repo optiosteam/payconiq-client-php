@@ -25,12 +25,15 @@ use Optios\Payconiq\Exception\PayconiqJWKSetException;
 use Optios\Payconiq\PayconiqCallbackSignatureVerifier;
 use phpseclib3\Crypt\EC\Formats\Signature\ASN1;
 use phpseclib3\Math\BigInteger;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Cache\CacheItemPoolInterface;
 use Psr\Http\Message\RequestInterface;
+use RuntimeException;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 
 /**
- * Verifies real ES256 tokens with the real JWSLoader, so a change in web-token's API or behaviour shows up here.
+ * Verifies real ES256 tokens with web-token's real header checks and verifier, so a change in web-token's API or behaviour shows up here.
  */
 final class PayconiqCallbackSignatureVerifierTest extends TestCase
 {
@@ -111,18 +114,36 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
         self::assertFalse($this->verifier()->isValid($this->signedToken(), '{"paymentId":"abc","status":"FAILED"}'));
     }
 
-    public function testTamperedPayloadThrowsWithTheReason(): void
+    /**
+     * @return iterable<string, array{array<string, string>, string, string}>
+     */
+    public static function invalidTokenProvider(): iterable
     {
-        try {
-            $this->verifier()->loadAndVerifyJWS($this->signedToken(), '{"paymentId":"abc","status":"FAILED"}');
-        } catch (PayconiqCallbackSignatureVerificationException $exception) {
-            self::assertStringStartsWith('The callback signature is not valid: ', $exception->getMessage());
-            self::assertNotNull($exception->getPrevious());
+        yield 'tampered body' => [[], '{"paymentId":"abc","status":"FAILED"}', 'it does not match the body'];
+        yield 'another payment profile' => [
+            ['https://payconiq.com/sub' => 'anotherProfileId'],
+            self::PAYLOAD,
+            '"https://payconiq.com/sub" should match the Payment profile ID',
+        ];
+        yield 'issued in the future' => [
+            ['https://payconiq.com/iat' => gmdate('Y-m-d\TH:i:s.000\Z', time() + 3600)],
+            self::PAYLOAD,
+            'The JWT is issued in the future.',
+        ];
+    }
 
-            return;
-        }
+    /**
+     * The message says why, so it can be logged as it is.
+     *
+     * @param array<string, string> $headers
+     */
+    #[DataProvider('invalidTokenProvider')]
+    public function testInvalidTokenThrowsWithTheReason(array $headers, string $payload, string $reason): void
+    {
+        $this->expectException(PayconiqCallbackSignatureVerificationException::class);
+        $this->expectExceptionMessage('The callback signature is not valid: ' . $reason);
 
-        self::fail('The tampered payload was accepted.');
+        $this->verifier()->loadAndVerifyJWS($this->signedToken(headers: $headers), $payload);
     }
 
     public function testGarbageSignature(): void
@@ -150,6 +171,45 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
     {
         // Bancontact lists all Payconiq headers in crit, so web-token rejects a token without one of them
         $token = $this->signedToken(headers: ['https://payconiq.com/path' => null]);
+
+        self::assertFalse($this->verifier()->isValid($token, self::PAYLOAD));
+    }
+
+    public function testUnknownKeyIdThrowsWithTheReason(): void
+    {
+        // the key set is fetched again for the unknown key ID, and still does not have it
+        $verifier = $this->verifier(new MockHandler([$this->keySetResponse($this->key), $this->keySetResponse($this->key)]));
+
+        $this->expectException(PayconiqCallbackSignatureVerificationException::class);
+        $this->expectExceptionMessage('The callback signature is not valid: its key ID is not in Bancontact\'s key set');
+
+        $verifier->loadAndVerifyJWS($this->signedToken(headers: ['kid' => 'k9']), self::PAYLOAD);
+    }
+
+    public function testTokenWithoutPayconiqHeaders(): void
+    {
+        $token = $this->signedToken(headers: [
+            'https://payconiq.com/sub' => null,
+            'https://payconiq.com/iss' => null,
+            'https://payconiq.com/iat' => null,
+            'https://payconiq.com/jti' => null,
+            'https://payconiq.com/path' => null,
+            'crit' => null,
+        ]);
+
+        $this->expectException(PayconiqCallbackSignatureVerificationException::class);
+        $this->expectExceptionMessage('The following header parameters are mandatory: https://payconiq.com/sub');
+
+        $this->verifier()->loadAndVerifyJWS($token, self::PAYLOAD);
+    }
+
+    public function testTokenWithoutSubAndWithoutSubInCrit(): void
+    {
+        // without the sub header, the token could be for any merchant
+        $token = $this->signedToken(headers: [
+            'https://payconiq.com/sub' => null,
+            'crit' => ['https://payconiq.com/iss', 'https://payconiq.com/iat', 'https://payconiq.com/jti', 'https://payconiq.com/path'],
+        ]);
 
         self::assertFalse($this->verifier()->isValid($token, self::PAYLOAD));
     }
@@ -184,6 +244,24 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
             self::assertFalse($verifier->isValid($this->signedToken(), self::PAYLOAD));
         }
         self::assertCount(1, $handler);
+    }
+
+    public function testFailedRefetchIsTriedAgainWithTheNextCallback(): void
+    {
+        $oldKey = (new JWKFactory())->ec('P-256', ['kid' => 'k0', 'use' => 'sig', 'alg' => 'ES256']);
+        $handler = new MockHandler([
+            $this->keySetResponse($oldKey),
+            new Response(503, [], 'Service Unavailable'),
+            $this->keySetResponse($oldKey, $this->key),
+        ]);
+        $verifier = $this->verifier($handler);
+
+        self::assertTrue($verifier->isValid($this->signedToken($oldKey, headers: ['kid' => 'k0']), self::PAYLOAD));
+        // the new key ID fetches the key set again, but the key server is down
+        self::assertFalse($verifier->isValid($this->signedToken(), self::PAYLOAD));
+        // the key server is up again: the 5 minutes only start after a fetch that worked
+        self::assertTrue($verifier->isValid($this->signedToken(), self::PAYLOAD));
+        self::assertCount(0, $handler);
     }
 
     public function testInvalidKeySetIsNotCached(): void
@@ -229,9 +307,21 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
         $verifier->loadAndVerifyJWS($this->signedToken(), self::PAYLOAD);
     }
 
+    public function testCacheFailureIsAKeySetError(): void
+    {
+        // a key set error makes the README handler answer 503, so Bancontact sends the callback again
+        $cache = self::createStub(CacheItemPoolInterface::class);
+        $cache->method('getItem')->willThrowException(new RuntimeException('Redis is down'));
+
+        $this->expectException(PayconiqJWKSetException::class);
+        $this->expectExceptionMessage('Redis is down');
+
+        $this->verifier(cache: $cache)->loadAndVerifyJWS($this->signedToken(), self::PAYLOAD);
+    }
+
     private function verifier(
         ?MockHandler $handler = null,
-        ArrayAdapter $cache = new ArrayAdapter(),
+        CacheItemPoolInterface $cache = new ArrayAdapter(),
     ): PayconiqCallbackSignatureVerifier {
         $this->history = new ArrayObject();
         // Guzzle adds each request to this same object
@@ -255,9 +345,11 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
         return array_column($this->history->getArrayCopy(), 'request');
     }
 
-    private function keySetResponse(JWK $key): Response
+    private function keySetResponse(JWK ...$keys): Response
     {
-        return new Response(200, [], (string) json_encode(new JWKSet([$key->toPublic()])));
+        $publicKeys = array_map(static fn(JWK $key): JWK => $key->toPublic(), $keys);
+
+        return new Response(200, [], (string) json_encode(new JWKSet($publicKeys)));
     }
 
     /**

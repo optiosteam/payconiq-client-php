@@ -13,11 +13,9 @@ use Jose\Component\Core\AlgorithmManager;
 use Jose\Component\Core\JWKSet;
 use Jose\Component\Signature\Algorithm\ES256;
 use Jose\Component\Signature\JWS;
-use Jose\Component\Signature\JWSLoader;
 use Jose\Component\Signature\JWSTokenSupport;
 use Jose\Component\Signature\JWSVerifier;
 use Jose\Component\Signature\Serializer\CompactSerializer;
-use Jose\Component\Signature\Serializer\JWSSerializerManager;
 use Optios\Payconiq\Enum\Environment;
 use Optios\Payconiq\Exception\PayconiqCallbackSignatureVerificationException;
 use Optios\Payconiq\Exception\PayconiqJWKSetException;
@@ -44,10 +42,22 @@ final readonly class PayconiqCallbackSignatureVerifier implements PayconiqCallba
     private const int KEY_SET_CACHE_SECONDS = 12 * 3600;
     private const int KEY_SET_REFETCH_INTERVAL_SECONDS = 5 * 60;
 
+    /**
+     * The headers Bancontact signs every callback with, see PayconiqSubChecker and the other header checkers.
+     */
+    private const array PAYCONIQ_HEADERS = [
+        'https://payconiq.com/sub',
+        'https://payconiq.com/iss',
+        'https://payconiq.com/iat',
+        'https://payconiq.com/jti',
+        'https://payconiq.com/path',
+    ];
+
     private ClientInterface $httpClient;
     private CacheItemPoolInterface $cache;
     private RequestFactoryInterface $requestFactory;
-    private JWSLoader $jwsLoader;
+    private HeaderCheckerManager $headerCheckerManager;
+    private JWSVerifier $jwsVerifier;
 
     /**
      * @param ClientInterface|null $httpClient any PSR-18 client, such as a Guzzle client; by default a Guzzle client
@@ -68,14 +78,25 @@ final readonly class PayconiqCallbackSignatureVerifier implements PayconiqCallba
         ]);
         $this->cache = $cache ?? new FilesystemAdapter();
         $this->requestFactory = $requestFactory ?? new HttpFactory();
-        $this->jwsLoader = $this->createJwsLoader($paymentProfileId);
+        $this->headerCheckerManager = new HeaderCheckerManager(
+            [
+                new AlgorithmChecker(['ES256']),
+                new PayconiqSubChecker($paymentProfileId),
+                new PayconiqIssChecker(),
+                new PayconiqIssuedAtChecker(),
+                new PayconiqJtiChecker(),
+                new PayconiqPathChecker(),
+            ],
+            [new JWSTokenSupport()],
+        );
+        $this->jwsVerifier = new JWSVerifier(new AlgorithmManager([new ES256()]));
     }
 
     #[Override]
     public function isValid(string $token, string $payload): bool
     {
         try {
-            $this->loadAndVerify($token, $payload);
+            $this->loadAndVerifyJWS($token, $payload);
         } catch (Throwable) {
             return false;
         }
@@ -87,55 +108,76 @@ final readonly class PayconiqCallbackSignatureVerifier implements PayconiqCallba
     public function loadAndVerifyJWS(string $token, string $payload): JWS
     {
         try {
-            return $this->loadAndVerify($token, $payload);
-        } catch (PayconiqJWKSetException $exception) {
-            // a problem on Bancontact's side, not an invalid signature
-            throw $exception;
+            $jws = (new CompactSerializer())->unserialize($this->normalizeEcdsaSigIfNeeded($token, partLen: 32));
+            // web-token only checks the headers that are there, so a token without them would pass
+            $this->headerCheckerManager->check($jws, 0, self::PAYCONIQ_HEADERS);
         } catch (Throwable $exception) {
-            throw new PayconiqCallbackSignatureVerificationException(
-                sprintf('The callback signature is not valid: %s', $exception->getMessage()),
-                previous: $exception,
-            );
+            throw $this->notValid($exception->getMessage(), $exception);
         }
+
+        $keyId = $jws->getSignature(0)->getProtectedHeader()['kid'] ?? null;
+        $keyId = is_string($keyId) === true ? $keyId : null;
+        $jwkSet = $this->getJWKSet($keyId);
+        if ($keyId !== null && $jwkSet->has($keyId) === false) {
+            throw $this->notValid('its key ID is not in Bancontact\'s key set');
+        }
+
+        try {
+            $verified = $this->jwsVerifier->verify($jws, $jwkSet, 0, $payload)->isVerified();
+        } catch (Throwable $exception) {
+            throw $this->notValid($exception->getMessage(), $exception);
+        }
+
+        if ($verified === false) {
+            throw $this->notValid('it does not match the body');
+        }
+
+        return $jws;
     }
 
-    private function loadAndVerify(string $token, string $payload): JWS
+    private function notValid(string $reason, ?Throwable $previous = null): PayconiqCallbackSignatureVerificationException
     {
-        $token = $this->normalizeEcdsaSigIfNeeded($token, partLen: 32);
-
-        return $this->jwsLoader->loadAndVerify($token, $this->getJWKSet($this->keyId($token)), $payload)->getJws();
+        return new PayconiqCallbackSignatureVerificationException(
+            sprintf('The callback signature is not valid: %s', $reason),
+            previous: $previous,
+        );
     }
 
     /**
      * Bancontact may rotate its keys without notice, so a token with a key ID that is not in the cached key set
-     * fetches the key set again.
+     * fetches the key set again. After a fetch that worked, the next one waits 5 minutes, so tokens with unknown key
+     * IDs cannot flood the key server.
      *
      * @throws PayconiqJWKSetException
      */
     private function getJWKSet(?string $keyId): JWKSet
     {
-        $jwkSet = $this->fetchJWKSet(refresh: false);
-        if ($keyId === null || $jwkSet->has($keyId) === true || $this->claimJWKSetRefetch() === false) {
+        try {
+            $jwkSet = $this->fetchJWKSet(refresh: false);
+            if ($keyId === null || $jwkSet->has($keyId) === true) {
+                return $jwkSet;
+            }
+
+            $refetched = $this->cache->getItem($this->keySetCacheKey() . '_refetched');
+            if ($refetched->isHit() === true) {
+                return $jwkSet;
+            }
+
+            $jwkSet = $this->fetchJWKSet(refresh: true);
+            // the 5 minutes start after a fetch that worked, so a failed fetch is tried again with the next callback
+            $this->cache->save($refetched->set(true)->expiresAfter(self::KEY_SET_REFETCH_INTERVAL_SECONDS));
+
             return $jwkSet;
+        } catch (PayconiqJWKSetException $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
+            // for example a cache that is down: not an invalid signature, so the callback can be answered with an
+            // error that makes Bancontact send it again
+            throw new PayconiqJWKSetException(
+                sprintf('The key set could not be loaded: %s', $exception->getMessage()),
+                previous: $exception,
+            );
         }
-
-        return $this->fetchJWKSet(refresh: true);
-    }
-
-    /**
-     * Whether the key set may be fetched again, which is at most once every 5 minutes, so tokens with unknown
-     * key IDs cannot flood the key server. A true result starts the 5 minutes.
-     */
-    private function claimJWKSetRefetch(): bool
-    {
-        $item = $this->cache->getItem($this->keySetCacheKey() . '_refetched');
-        if ($item->isHit() === true) {
-            return false;
-        }
-
-        $this->cache->save($item->set(true)->expiresAfter(self::KEY_SET_REFETCH_INTERVAL_SECONDS));
-
-        return true;
     }
 
     /**
@@ -236,38 +278,5 @@ final readonly class PayconiqCallbackSignatureVerifier implements PayconiqCallba
         $raw = EcdsaP1363::save($rs['r'], $rs['s'], '', $partLen * 8);
 
         return sprintf('%s.%s.%s', $header, $payload, rtrim(strtr(base64_encode($raw), '+/', '-_'), '='));
-    }
-
-    /**
-     * The key ID from the token's header, or null if there is none or the token cannot be read.
-     */
-    private function keyId(string $token): ?string
-    {
-        try {
-            $header = (new CompactSerializer())->unserialize($token)->getSignature(0)->getProtectedHeader();
-        } catch (Throwable) {
-            return null;
-        }
-
-        return is_string($header['kid'] ?? null) === true ? $header['kid'] : null;
-    }
-
-    private function createJwsLoader(string $paymentProfileId): JWSLoader
-    {
-        return new JWSLoader(
-            new JWSSerializerManager([new CompactSerializer()]),
-            new JWSVerifier(new AlgorithmManager([new ES256()])),
-            new HeaderCheckerManager(
-                [
-                    new AlgorithmChecker(['ES256']),
-                    new PayconiqSubChecker($paymentProfileId),
-                    new PayconiqIssChecker(),
-                    new PayconiqIssuedAtChecker(),
-                    new PayconiqJtiChecker(),
-                    new PayconiqPathChecker(),
-                ],
-                [new JWSTokenSupport()],
-            ),
-        );
     }
 }
