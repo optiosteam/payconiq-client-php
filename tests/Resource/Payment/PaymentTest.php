@@ -1,92 +1,185 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Optios\Payconiq\Resource\Payment;
 
-use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Iterator;
 use Optios\Payconiq\Enum\PaymentStatus;
+use Optios\Payconiq\Exception\PayconiqInvalidResponseException;
 use Optios\Payconiq\Resource\Payment\Payment;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Spatie\Snapshots\MatchesSnapshots;
 
-class PaymentTest extends TestCase
+final class PaymentTest extends TestCase
 {
     use MatchesSnapshots;
 
     public function testPayment(): void
     {
-        $obj = new \stdClass();
-        $obj->paymentId = 'payment-id';
-        $obj->createdAt = '2022-01-25';
-        $obj->status = 'SUCCEEDED';
-        $obj->amount = 10;
-        $obj->creditor = new \stdClass();
-        $obj->creditor->profileId = 'profile-id';
-        $obj->creditor->merchantId = 'merchant-id';
-        $obj->creditor->name = 'name';
-        $obj->creditor->iban = 'iban';
-        $obj->debtor = new \stdClass();
-
-        $payment = Payment::createFromObject($obj);
-
-        $this->assertEquals('payment-id', $payment->getPaymentId());
-        $this->assertEquals(new Carbon('2022-01-25'), $payment->getCreatedAt());
-        $this->assertNull($payment->getExpiresAt());
-        $this->assertEquals('EUR', $payment->getCurrency());
-        $this->assertEquals(PaymentStatus::SUCCEEDED, $payment->getStatus());
-        $this->assertEquals(
-            [
+        $payment = Payment::createFromObject((object) [
+            'paymentId' => 'payment-id',
+            'createdAt' => '2022-01-25',
+            'status' => 'SUCCEEDED',
+            'amount' => 10,
+            'creditor' => (object) [
                 'profileId' => 'profile-id',
                 'merchantId' => 'merchant-id',
                 'name' => 'name',
                 'iban' => 'iban',
-                'callbackUrl' => null,
             ],
-            $payment->getCreditor()->toArray(),
-        );
-        $this->assertEquals(
-            [
-                'name' => null,
-                'iban' => null,
-            ],
-            $payment->getDebtor()->toArray(),
-        );
-        $this->assertEquals(10, $payment->getAmount());
-        $this->assertNull($payment->getDescription());
-        $this->assertNull($payment->getBulkId());
-        $this->assertNull($payment->getSelfLink());
-        $this->assertNull($payment->getDeepLink());
-        $this->assertNull($payment->getQrLink());
-        $this->assertNull($payment->getRefundLink());
-        $this->assertNull($payment->getCheckoutLink());
-        $this->assertNull($payment->getReference());
+            'debtor' => (object) [],
+        ]);
 
-        $this->assertMatchesJsonSnapshot($payment->toArray());
+        self::assertSame('payment-id', $payment->getPaymentId());
+        self::assertEquals(new CarbonImmutable('2022-01-25'), $payment->getCreatedAt());
+        self::assertNull($payment->getExpiresAt());
+        self::assertSame('EUR', $payment->getCurrency());
+        self::assertSame(PaymentStatus::SUCCEEDED, $payment->getStatus());
+        self::assertSame('profile-id', $payment->getCreditor()?->getProfileId());
+        self::assertNull($payment->getDebtor()?->getName());
+        self::assertSame(10, $payment->getAmount());
+        self::assertNull($payment->getDescription());
+        self::assertNull($payment->getBulkId());
+        self::assertNull($payment->getSelfLink());
+        self::assertNull($payment->getDeepLink());
+        self::assertNull($payment->getQrLink());
+        self::assertNull($payment->getRefundLink());
+        self::assertNull($payment->getCheckoutLink());
+        self::assertNull($payment->getReference());
+
+        self::assertMatchesJsonSnapshot($payment->toArray());
     }
 
-    public function testExpireAtFromGetSearchAndCallbackResponses(): void
+    public function testCreateFromJson(): void
+    {
+        $payment = Payment::createFromJson(<<<'JSON'
+            {
+                "paymentId": "payment-id",
+                "createdAt": "2022-01-25T10:00:00.000Z",
+                "expiresAt": "2022-01-25T10:20:00.000Z",
+                "status": "PENDING",
+                "amount": 1000,
+                "currency": "EUR",
+                "description": "desc",
+                "reference": "ref",
+                "bulkId": "bulk-id",
+                "_links": {
+                    "self": {"href": "https://api.bancontact.net/v3/payments/payment-id"},
+                    "deeplink": {"href": "https://payconiq.com/pay/2/payment-id"},
+                    "qrcode": {"href": "https://qrcodegenerator.api.bancontact.net/qrcode?c=payment-id"},
+                    "refund": {"href": "https://api.bancontact.net/v3/payments/payment-id/refunds"},
+                    "checkout": {"href": "https://checkout.bancontact.net/payment-id"}
+                }
+            }
+            JSON);
+
+        self::assertSame('payment-id', $payment->getPaymentId());
+        self::assertEquals(new CarbonImmutable('2022-01-25T10:00:00Z'), $payment->getCreatedAt());
+        self::assertEquals(new CarbonImmutable('2022-01-25T10:20:00Z'), $payment->getExpiresAt());
+        self::assertSame(PaymentStatus::PENDING, $payment->getStatus());
+        self::assertSame(1000, $payment->getAmount());
+        self::assertSame('desc', $payment->getDescription());
+        self::assertSame('ref', $payment->getReference());
+        self::assertSame('bulk-id', $payment->getBulkId());
+        self::assertNull($payment->getCreditor());
+        self::assertNull($payment->getDebtor());
+        self::assertSame('https://api.bancontact.net/v3/payments/payment-id', $payment->getSelfLink());
+        self::assertSame('https://payconiq.com/pay/2/payment-id', $payment->getDeepLink());
+        self::assertSame('https://qrcodegenerator.api.bancontact.net/qrcode?c=payment-id', $payment->getQrLink());
+        self::assertSame('https://api.bancontact.net/v3/payments/payment-id/refunds', $payment->getRefundLink());
+        self::assertSame('https://checkout.bancontact.net/payment-id', $payment->getCheckoutLink());
+    }
+
+    /**
+     * The create response calls it expiresAt, the get, search and callback responses expireAt.
+     */
+    #[DataProvider('expiresAtKeyProvider')]
+    public function testExpiresAt(string $key): void
     {
         $payment = Payment::createFromObject((object) [
             'paymentId' => 'payment-id',
             'createdAt' => '2022-01-25T10:00:00Z',
-            'expireAt' => '2022-01-25T10:02:00Z',
+            $key => '2022-01-25T10:02:00Z',
             'status' => 'PENDING',
             'amount' => 10,
         ]);
 
-        $this->assertEquals(new Carbon('2022-01-25T10:02:00Z'), $payment->getExpiresAt());
+        self::assertEquals(new CarbonImmutable('2022-01-25T10:02:00Z'), $payment->getExpiresAt());
     }
 
-    public function testStatusesOnlyUsedWithVoid(): void
+    /**
+     * @return Iterator<string, array{string}>
+     */
+    public static function expiresAtKeyProvider(): Iterator
     {
-        foreach (['PENDING_MERCHANT_ACKNOWLEDGEMENT', 'VOIDED'] as $status) {
-            $payment = Payment::createFromObject((object) [
-                'paymentId' => 'payment-id',
-                'createdAt' => '2022-01-25T10:00:00Z',
-                'status' => $status,
-                'amount' => 10,
-            ]);
+        yield 'create response' => ['expiresAt'];
+        yield 'get, search and callback responses' => ['expireAt'];
+    }
 
-            $this->assertSame($status, $payment->getStatus()->value);
-        }
+    #[DataProvider('voidStatusProvider')]
+    public function testStatusesOnlyUsedWithVoid(PaymentStatus $status): void
+    {
+        $payment = Payment::createFromObject((object) [
+            'paymentId' => 'payment-id',
+            'createdAt' => '2022-01-25T10:00:00Z',
+            'status' => $status->value,
+            'amount' => 10,
+        ]);
+
+        self::assertSame($status, $payment->getStatus());
+    }
+
+    /**
+     * @return Iterator<string, array{PaymentStatus}>
+     */
+    public static function voidStatusProvider(): Iterator
+    {
+        yield 'pending merchant acknowledgement' => [PaymentStatus::PENDING_MERCHANT_ACKNOWLEDGEMENT];
+        yield 'voided' => [PaymentStatus::VOIDED];
+    }
+
+    #[DataProvider('invalidJsonProvider')]
+    public function testCreateFromJsonRejectsInvalidPayments(string $json, string $message): void
+    {
+        $this->expectException(PayconiqInvalidResponseException::class);
+        $this->expectExceptionMessage($message);
+
+        Payment::createFromJson($json);
+    }
+
+    /**
+     * @return Iterator<string, array{string, string}>
+     */
+    public static function invalidJsonProvider(): Iterator
+    {
+        yield 'invalid JSON' => ['<html>Bad gateway</html>', 'The body is not valid JSON.'];
+        yield 'unknown status' => [
+            '{"paymentId": "payment-id", "createdAt": "2022-01-25T10:00:00Z", "status": "NEW", "amount": 10}',
+            'The field "status" has the unknown value "NEW".',
+        ];
+        yield 'missing required field' => [
+            '{"paymentId": "payment-id", "status": "PENDING", "amount": 10}',
+            'The field "createdAt" is missing.',
+        ];
+        yield 'invalid creditor' => [
+            '{"paymentId": "payment-id", "createdAt": "2022-01-25T10:00:00Z", "status": "PENDING", "amount": 10, "creditor": {"profileId": "profile-id"}}',
+            'The field "creditor.merchantId" is missing.',
+        ];
+    }
+
+    public function testCreateFromObjectRejectsInvalidPayments(): void
+    {
+        $this->expectException(PayconiqInvalidResponseException::class);
+        $this->expectExceptionMessage('The field "amount" is not an integer.');
+
+        Payment::createFromObject((object) [
+            'paymentId' => 'payment-id',
+            'createdAt' => '2022-01-25T10:00:00Z',
+            'status' => 'PENDING',
+            'amount' => '10.5',
+        ]);
     }
 }

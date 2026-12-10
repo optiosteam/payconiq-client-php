@@ -5,15 +5,10 @@ declare(strict_types=1);
 namespace Optios\Payconiq\Resource\Payment;
 
 use Carbon\CarbonImmutable;
-use Exception;
-use JsonException;
 use Optios\Payconiq\Enum\PaymentStatus;
-use Psr\Http\Message\ResponseInterface;
-use ValueError;
+use Optios\Payconiq\Exception\PayconiqInvalidResponseException;
+use Optios\Payconiq\Resource\JsonObject;
 
-/**
- * @SuppressWarnings(PHPMD.ExcessiveParameterList)
- */
 final readonly class Payment
 {
     private function __construct(
@@ -33,87 +28,63 @@ final readonly class Payment
         private ?string $refundLink = null,
         private ?string $checkoutLink = null,
         private ?string $reference = null,
-    ) {
-    }
+    ) {}
 
     /**
-     * @throws JsonException
-     * @throws Exception
-     */
-    public static function createFromResponse(ResponseInterface $response): self
-    {
-        $decoded = json_decode(
-            json: $response->getBody()->getContents(),
-            associative: false,
-            flags: JSON_THROW_ON_ERROR,
-        );
-
-        return self::createFromObject($decoded);
-    }
-
-    /**
-     * @throws Exception
-     * @deprecated Use createFromObject() instead.
-     */
-    public static function createFromStdClass(\stdClass $response): self
-    {
-        return self::createFromObject($response);
-    }
-
-    /**
-     * @throws ValueError if status is unknown (via PaymentStatus::from).
-     * @throws Exception  if date parsing fails.
+     * For a callback body, or a response from the Bancontact API.
      *
-     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-     * @SuppressWarnings(PHPMD.NPathComplexity)
-     *
-     * phpcs:disable Generic.Metrics.CyclomaticComplexity
+     * @throws PayconiqInvalidResponseException
      */
-    public static function createFromObject(object $obj): self
+    public static function createFromJson(string $json): self
     {
-        // the create response calls it expiresAt, the get, search and callback responses expireAt
-        $expiresAtValue = (string) ($obj->expiresAt ?? $obj->expireAt ?? '');
-        $expiresAt = $expiresAtValue !== '' ? new CarbonImmutable($expiresAtValue) : null;
+        return self::fromJsonObject(JsonObject::fromJson($json));
+    }
 
-        $description = isset($obj->description) ? (string) $obj->description : null;
-        $bulkId = isset($obj->bulkId) ? (string) $obj->bulkId : null;
-        $reference = isset($obj->reference) ? (string) $obj->reference : null;
+    /**
+     * For a callback body or response that is already decoded, with json_decode() without $associative.
+     *
+     * @throws PayconiqInvalidResponseException
+     */
+    public static function createFromObject(object $object): self
+    {
+        return self::fromJsonObject(JsonObject::fromObject($object));
+    }
 
-        $creditor = isset($obj->creditor)
-            ? Creditor::createFromObject($obj->creditor)
-            : null;
-
-        $debtor = isset($obj->debtor)
-            ? Debtor::createFromObject($obj->debtor)
-            : null;
-
-        $selfLink = $obj->_links?->self?->href ?? null;
-        $deepLink = $obj->_links?->deeplink?->href ?? null;
-        $qrLink = $obj->_links?->qrcode?->href ?? null;
-        $refundLink = $obj->_links?->refund?->href ?? null;
-        $checkoutLink = $obj->_links?->checkout?->href ?? null;
+    /**
+     * @internal
+     *
+     * @throws PayconiqInvalidResponseException
+     */
+    public static function fromJsonObject(JsonObject $json): self
+    {
+        $creditor = $json->nullableObject('creditor');
+        $debtor = $json->nullableObject('debtor');
+        $links = $json->nullableObject('_links');
 
         return new self(
-            paymentId: $obj->paymentId,
-            createdAt: new CarbonImmutable($obj->createdAt),
-            status: PaymentStatus::from($obj->status),
-            amount: $obj->amount,
-            currency: $obj->currency ?? 'EUR',
-            expiresAt: $expiresAt,
-            creditor: $creditor,
-            debtor: $debtor,
-            description: $description,
-            bulkId: $bulkId,
-            selfLink: $selfLink,
-            deepLink: $deepLink,
-            qrLink: $qrLink,
-            refundLink: $refundLink,
-            checkoutLink: $checkoutLink,
-            reference: $reference,
+            paymentId: $json->string('paymentId'),
+            createdAt: $json->date('createdAt'),
+            status: $json->enum('status', PaymentStatus::class),
+            amount: $json->int('amount'),
+            currency: $json->nullableString('currency') ?? 'EUR',
+            // the create response calls it expiresAt, the get, search and callback responses expireAt
+            expiresAt: $json->nullableDate('expiresAt') ?? $json->nullableDate('expireAt'),
+            creditor: $creditor !== null ? Creditor::fromJsonObject($creditor) : null,
+            debtor: $debtor !== null ? Debtor::fromJsonObject($debtor) : null,
+            description: $json->nullableString('description'),
+            bulkId: $json->nullableString('bulkId'),
+            selfLink: $links?->nullableObject('self')?->nullableString('href'),
+            deepLink: $links?->nullableObject('deeplink')?->nullableString('href'),
+            qrLink: $links?->nullableObject('qrcode')?->nullableString('href'),
+            refundLink: $links?->nullableObject('refund')?->nullableString('href'),
+            checkoutLink: $links?->nullableObject('checkout')?->nullableString('href'),
+            reference: $json->nullableString('reference'),
         );
     }
-    // phpcs:enable Generic.Metrics.CyclomaticComplexity
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(): array
     {
         return [

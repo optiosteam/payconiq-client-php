@@ -7,39 +7,58 @@ namespace Optios\Payconiq\Request;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Optios\Payconiq\Enum\PaymentStatus;
+use Optios\Payconiq\Exception\PayconiqInvalidArgumentException;
 
-final class SearchPayments
+final readonly class SearchPayments
 {
-    private const SEARCH_DATE_FORMAT = 'Y-m-d\TH:i:s.v\Z';
+    private const string DATE_FORMAT = 'Y-m-d\TH:i:s.v\Z';
 
     private CarbonImmutable $from;
-    private ?CarbonImmutable $to = null;
-    /**
-     * @var array<PaymentStatus>
-     */
-    private array $paymentStatuses = [];
-    private ?string $reference = null;
+    private ?CarbonImmutable $to;
 
-    public function __construct(DateTimeInterface $from)
-    {
-        $this->setFrom($from);
+    /**
+     * @var list<PaymentStatus>
+     */
+    private array $paymentStatuses;
+
+    /**
+     * @param array<PaymentStatus> $paymentStatuses
+     *
+     * @throws PayconiqInvalidArgumentException
+     */
+    public function __construct(
+        DateTimeInterface $from,
+        ?DateTimeInterface $to = null,
+        array $paymentStatuses = [],
+        private ?string $reference = null,
+    ) {
+        foreach ($paymentStatuses as $status) {
+            if (($status instanceof PaymentStatus) === false) {
+                throw new PayconiqInvalidArgumentException(sprintf('$paymentStatuses must only contain %s.', PaymentStatus::class));
+            }
+        }
+
+        // a list, so it is sent as a JSON array, also after array_filter()
+        $this->paymentStatuses = array_values($paymentStatuses);
+        $this->from = CarbonImmutable::instance($from)->utc();
+        $this->to = $to !== null ? CarbonImmutable::instance($to)->utc() : null;
     }
 
+    /**
+     * @return array<string, string|list<string>> the fields that are set
+     */
     public function toArray(): array
     {
         $array = [
-            'from' => $this->from->format(self::SEARCH_DATE_FORMAT),
+            'from' => $this->from->format(self::DATE_FORMAT),
         ];
 
         if ($this->to !== null) {
-            $array['to'] = $this->to->format(self::SEARCH_DATE_FORMAT);
+            $array['to'] = $this->to->format(self::DATE_FORMAT);
         }
 
         if ($this->paymentStatuses !== []) {
-            $array['paymentStatuses'] = array_map(
-                callback: static fn(PaymentStatus $status) => $status->value,
-                array: $this->paymentStatuses,
-            );
+            $array['paymentStatuses'] = array_map(static fn(PaymentStatus $status): string => $status->value, $this->paymentStatuses);
         }
 
         if ($this->reference !== null && $this->reference !== '') {
@@ -54,70 +73,21 @@ final class SearchPayments
         return $this->from;
     }
 
-    public function setFrom(DateTimeInterface $from): self
-    {
-        if (($from instanceof CarbonImmutable) === false) {
-            $from = new CarbonImmutable($from);
-        }
-
-        $this->from = $from->setTimezone('UTC');
-
-        return $this;
-    }
-
     public function getTo(): ?CarbonImmutable
     {
         return $this->to;
     }
 
-    public function setTo(?DateTimeInterface $to): self
-    {
-        if ($to === null) {
-            $this->to = null;
-
-            return $this;
-        }
-
-        if (($to instanceof CarbonImmutable) === false) {
-            $to = new CarbonImmutable($to);
-        }
-
-        $this->to = $to->setTimezone('UTC');
-
-        return $this;
-    }
-
     /**
-     * @return array<PaymentStatus>
+     * @return list<PaymentStatus>
      */
     public function getPaymentStatuses(): array
     {
         return $this->paymentStatuses;
     }
 
-    /**
-     * @param array<PaymentStatus|string> $paymentStatuses
-     */
-    public function setPaymentStatuses(array $paymentStatuses): self
-    {
-        $this->paymentStatuses = array_map(
-            callback: static fn($status) => $status instanceof PaymentStatus
-                ? $status
-                : PaymentStatus::from((string) $status),
-            array: $paymentStatuses,
-        );
-        return $this;
-    }
-
     public function getReference(): ?string
     {
         return $this->reference;
-    }
-
-    public function setReference(?string $reference): self
-    {
-        $this->reference = $reference;
-
-        return $this;
     }
 }

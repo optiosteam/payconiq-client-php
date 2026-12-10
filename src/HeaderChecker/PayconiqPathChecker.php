@@ -6,31 +6,37 @@ namespace Optios\Payconiq\HeaderChecker;
 
 use Jose\Component\Checker\HeaderChecker;
 use Jose\Component\Checker\InvalidHeaderException;
+use Override;
 
-final class PayconiqPathChecker implements HeaderChecker
+/**
+ * @internal used by PayconiqCallbackSignatureVerifier, not part of the public API
+ */
+final readonly class PayconiqPathChecker implements HeaderChecker
 {
-    private const HEADER_NAME = 'https://payconiq.com/path';
+    private const string HEADER_NAME = 'https://payconiq.com/path';
 
     /**
-     * {@inheritdoc}
      * @throws InvalidHeaderException
      */
-    public function checkHeader($value): void
+    #[Override]
+    public function checkHeader(mixed $value): void
     {
         if (filter_var($value, FILTER_VALIDATE_URL) === false) {
             throw new InvalidHeaderException(
-                message: sprintf('"%s" must be a valid url.', self::HEADER_NAME),
-                header: self::HEADER_NAME,
-                value: $value,
+                sprintf('"%s" must be a valid url.', self::HEADER_NAME),
+                self::HEADER_NAME,
+                $value,
             );
         }
     }
 
+    #[Override]
     public function supportedHeader(): string
     {
         return self::HEADER_NAME;
     }
 
+    #[Override]
     public function protectedHeaderOnly(): bool
     {
         return false;

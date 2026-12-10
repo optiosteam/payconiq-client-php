@@ -1,51 +1,49 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Optios\Payconiq\Request;
 
 use Optios\Payconiq\Request\RequestPayment;
 use PHPUnit\Framework\TestCase;
 use Spatie\Snapshots\MatchesSnapshots;
 
-class RequestPaymentTest extends TestCase
+final class RequestPaymentTest extends TestCase
 {
     use MatchesSnapshots;
 
     public function testRequestPayment(): void
     {
-        $requestPayment = RequestPayment::createForStaticQR(1, 'posId');
+        $requestPayment = new RequestPayment(
+            amount: 1,
+            callbackUrl: 'some-uri',
+            reference: 'ref',
+            description: 'description',
+            bulkId: 'bulk-id',
+            posId: 'posId',
+            shopId: 'shop-id',
+            shopName: 'shop-name',
+            returnUrl: 'some-uri',
+        );
 
-        $this->assertEquals(1, $requestPayment->getAmount());
+        self::assertSame(1, $requestPayment->getAmount());
+        self::assertSame('EUR', $requestPayment->getCurrency());
+        self::assertSame('some-uri', $requestPayment->getCallbackUrl());
+        self::assertSame('ref', $requestPayment->getReference());
+        self::assertSame('description', $requestPayment->getDescription());
+        self::assertSame('bulk-id', $requestPayment->getBulkId());
+        self::assertSame('posId', $requestPayment->getPosId());
+        self::assertSame('shop-id', $requestPayment->getShopId());
+        self::assertSame('shop-name', $requestPayment->getShopName());
+        self::assertSame('some-uri', $requestPayment->getReturnUrl());
 
-        $this->assertEquals('EUR', $requestPayment->getCurrency());
+        self::assertMatchesJsonSnapshot($requestPayment->toArray());
+    }
 
-        $this->assertNull($requestPayment->getCallbackUrl());
-        $requestPayment->setCallbackUrl('some-uri');
-        $this->assertEquals('some-uri', $requestPayment->getCallbackUrl());
+    public function testToArrayLeavesOutFieldsThatAreNotSet(): void
+    {
+        $requestPayment = new RequestPayment(amount: 250, currency: 'USD', reference: '');
 
-        $this->assertNull($requestPayment->getReference());
-        $requestPayment->setReference('ref');
-        $this->assertEquals('ref', $requestPayment->getReference());
-
-        $this->assertNull($requestPayment->getDescription());
-        $requestPayment->setDescription('description');
-        $this->assertEquals('description', $requestPayment->getDescription());
-
-        $this->assertNull($requestPayment->getBulkId());
-        $requestPayment->setBulkId('bulk-id');
-        $this->assertEquals('bulk-id', $requestPayment->getBulkId());
-
-        $this->assertNull($requestPayment->getShopId());
-        $requestPayment->setShopId('shop-id');
-        $this->assertEquals('shop-id', $requestPayment->getShopId());
-
-        $this->assertNull($requestPayment->getShopName());
-        $requestPayment->setShopName('shop-name');
-        $this->assertEquals('shop-name', $requestPayment->getShopName());
-
-        $this->assertNull($requestPayment->getReturnUrl());
-        $requestPayment->setReturnUrl('some-uri');
-        $this->assertEquals('some-uri', $requestPayment->getReturnUrl());
-
-        $this->assertMatchesJsonSnapshot($requestPayment->toArray());
+        self::assertSame(['amount' => 250, 'currency' => 'USD'], $requestPayment->toArray());
     }
 }

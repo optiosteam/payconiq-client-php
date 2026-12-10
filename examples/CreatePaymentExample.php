@@ -1,30 +1,24 @@
 <?php
-declare(strict_types = 1);
 
-ini_set('display_errors', '1');
-ini_set('display_startup_errors', '1');
-error_reporting(E_ALL);
+declare(strict_types=1);
 
-require_once __DIR__ . "/../vendor/autoload.php";
+require_once __DIR__ . '/../vendor/autoload.php';
 
+use Optios\Payconiq\Enum\Environment;
 use Optios\Payconiq\PayconiqApiClient;
 use Optios\Payconiq\Request\RequestPayment;
 
-$apiKey = 'MY_PAYCONIQ_API_KEY';
-$client = new PayconiqApiClient($apiKey, null, false);
+$client = new PayconiqApiClient('MY_PAYCONIQ_API_KEY', Environment::PREPRODUCTION);
 
-$requestPayment1 = new RequestPayment(
-    100 // = € 1
-);
-$requestPayment1->setCallbackUrl('https://mywebsite.com/api/payconiq-webhook');
-$requestPayment1->setReference('ref123456');
-$requestPayment1->setPosId('POS00001');
+// A payment for a static QR code sticker
+$payment = $client->requestPayment(new RequestPayment(
+    amount: 100, // € 1
+    callbackUrl: 'https://mywebsite.com/api/payconiq-webhook',
+    reference: 'ref123456',
+    posId: 'POS00001',
+));
+var_dump($payment);
 
-$payment1 = $client->requestPayment($requestPayment1);
-var_dump($payment1);
-
-$requestPayment2 = new RequestPayment(
-    2500 // = € 25
-);
-$payment2 = $client->requestPayment($requestPayment2);
-var_dump($payment2);
+// A payment with its own QR code: show $payment->getQrLink()
+$payment = $client->requestPayment(new RequestPayment(amount: 2500)); // € 25
+var_dump($payment);

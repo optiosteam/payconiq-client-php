@@ -1,50 +1,81 @@
-name: Run tests
+name: CI
 
 on: [push, pull_request]
 
+permissions:
+  contents: read
+
 jobs:
-  run:
+  tests:
+    name: PHP ${{ matrix.php }} (${{ matrix.dependencies }} dependencies)
     runs-on: ubuntu-latest
-
     strategy:
+      fail-fast: false
       matrix:
-        operating-system: ['ubuntu-latest']
-        php-versions: ['8.2', '8.3', '8.4']
-        phpunit-versions: ['latest']
-
+        php: ['8.3', '8.4', '8.5', '8.6']
+        dependencies: [highest]
+        include:
+          - php: '8.3'
+            dependencies: lowest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup PHP, with composer and extensions
-        uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@v7
         with:
-          php-version: ${{ matrix.php-versions }}
-          extensions: mbstring, xml, ctype, iconv, intl, ast
-          coverage: xdebug
+          persist-credentials: false
 
-      - name: Validate composer.json and composer.lock
-        run: composer validate
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
 
       - name: Install dependencies
-        if: steps.composer-cache.outputs.cache-hit != 'true'
-        run: composer install --prefer-dist --no-progress --no-suggest
+        run: composer update --no-interaction --no-progress ${{ matrix.dependencies == 'lowest' && '--prefer-lowest --prefer-stable' || '' }}
 
-      - name: Run phpunit
-        run: php vendor/bin/phpunit --stop-on-failure --testsuite unit-tests --coverage-clover clover.xml
+      - name: Run PHPUnit
+        run: vendor/bin/phpunit
 
-      - name: Run mess detector
-        run: php vendor/bin/phpmd src/ ansi phpmd.xml
+  quality:
+    name: Code style, static analysis and coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - name: Run code sniffer
-        run: php vendor/bin/phpcs src/ tests/ --colors -p
+      # PHP-CS-Fixer supports PHP syntax up to 8.5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: pcov
 
-      - name: Send test coverage to codecov.io
-        if: matrix.php-versions == '8.4'
-        uses: codecov/codecov-action@v5
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress
+
+      - name: Check code style
+        run: vendor/bin/php-cs-fixer check --diff
+
+      - name: Run PHPStan
+        run: vendor/bin/phpstan analyse --no-progress --error-format=github
+
+      - name: Run PHPUnit with coverage
+        run: vendor/bin/phpunit --coverage-clover clover.xml
+
+      - name: Send coverage to Codecov
+        uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: clover.xml
-          flags: php-${{ matrix.php-versions }}
           fail_ci_if_error: true
-          verbose: true
+
+  # The only check to require in branch protection, so the jobs above can change freely
+  ci-ok:
+    name: CI OK
+    if: always()
+    needs: [tests, quality]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

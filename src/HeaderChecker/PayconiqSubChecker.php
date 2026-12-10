@@ -6,48 +6,49 @@ namespace Optios\Payconiq\HeaderChecker;
 
 use Jose\Component\Checker\HeaderChecker;
 use Jose\Component\Checker\InvalidHeaderException;
+use Override;
 
 /**
- * Class PayconiqSubChecker
- * @package Optios\Payconiq\HeaderChecker
+ * @internal used by PayconiqCallbackSignatureVerifier, not part of the public API
  */
 final readonly class PayconiqSubChecker implements HeaderChecker
 {
-    private const HEADER_NAME = 'https://payconiq.com/sub';
+    private const string HEADER_NAME = 'https://payconiq.com/sub';
 
     public function __construct(
         private string $paymentProfileId,
-    ) {
-    }
+    ) {}
 
     /**
-     * {@inheritdoc}
      * @throws InvalidHeaderException
      */
-    public function checkHeader($value): void
+    #[Override]
+    public function checkHeader(mixed $value): void
     {
         if (is_string($value) === false) {
             throw new InvalidHeaderException(
-                message: sprintf('"%s" must be a string.', self::HEADER_NAME),
-                header: self::HEADER_NAME,
-                value: $value,
+                sprintf('"%s" must be a string.', self::HEADER_NAME),
+                self::HEADER_NAME,
+                $value,
             );
         }
 
         if ($value !== $this->paymentProfileId) {
             throw new InvalidHeaderException(
-                message: sprintf('"%s" should match the Payment profile ID', self::HEADER_NAME),
-                header: self::HEADER_NAME,
-                value: $value,
+                sprintf('"%s" should match the Payment profile ID', self::HEADER_NAME),
+                self::HEADER_NAME,
+                $value,
             );
         }
     }
 
+    #[Override]
     public function supportedHeader(): string
     {
         return self::HEADER_NAME;
     }
 
+    #[Override]
     public function protectedHeaderOnly(): bool
     {
         return false;

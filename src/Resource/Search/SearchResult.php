@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Optios\Payconiq\Resource\Search;
 
-use Exception;
-use JsonException;
+use Optios\Payconiq\Exception\PayconiqInvalidResponseException;
+use Optios\Payconiq\Resource\JsonObject;
 use Optios\Payconiq\Resource\Payment\Payment;
-use Psr\Http\Message\ResponseInterface;
 
 final readonly class SearchResult
 {
     /**
-     * @param array<Payment> $details
+     * @param list<Payment> $details
      */
     private function __construct(
         private int $size,
@@ -20,36 +19,27 @@ final readonly class SearchResult
         private int $totalElements,
         private int $number,
         private array $details,
-    ) {
+    ) {}
+
+    /**
+     * @throws PayconiqInvalidResponseException
+     */
+    public static function createFromJson(string $json): self
+    {
+        $result = JsonObject::fromJson($json);
+
+        return new self(
+            size: $result->int('size'),
+            totalPages: $result->int('totalPages'),
+            totalElements: $result->int('totalElements'),
+            number: $result->int('number'),
+            details: array_map(Payment::fromJsonObject(...), $result->objects('details')),
+        );
     }
 
     /**
-     * @throws JsonException
-     * @throws Exception
+     * @return array{size: int, totalPages: int, totalElements: int, number: int, details: list<array<string, mixed>>}
      */
-    public static function createFromResponse(ResponseInterface $response): self
-    {
-        $response = json_decode(
-            json: $response->getBody()->getContents(),
-            associative: false,
-            flags: JSON_THROW_ON_ERROR,
-        );
-
-        $details = [];
-
-        foreach ($response->details ?? [] as $paymentDetail) {
-            $details[] = Payment::createFromObject($paymentDetail);
-        }
-
-        return new self(
-            size: $response->size,
-            totalPages: $response->totalPages,
-            totalElements: $response->totalElements,
-            number: $response->number,
-            details: $details,
-        );
-    }
-
     public function toArray(): array
     {
         return [
@@ -57,10 +47,7 @@ final readonly class SearchResult
             'totalPages' => $this->totalPages,
             'totalElements' => $this->totalElements,
             'number' => $this->number,
-            'details' => array_map(
-                callback: static fn(Payment $payment) => $payment->toArray(),
-                array: $this->details,
-            ),
+            'details' => array_map(static fn(Payment $payment): array => $payment->toArray(), $this->details),
         ];
     }
 
@@ -85,7 +72,7 @@ final readonly class SearchResult
     }
 
     /**
-     * @return array<Payment>
+     * @return list<Payment>
      */
     public function getDetails(): array
     {

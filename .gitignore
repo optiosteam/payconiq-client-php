@@ -1,6 +1,6 @@
 /vendor/
-/bin/.phpunit.result.cache
-.phpunit.cache/
-.phpunit.result.cache
-.idea/
-composer.lock
+/composer.lock
+/.phpunit.cache/
+/.php-cs-fixer.cache
+/clover.xml
+/.idea/

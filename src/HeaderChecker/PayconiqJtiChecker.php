@@ -6,31 +6,37 @@ namespace Optios\Payconiq\HeaderChecker;
 
 use Jose\Component\Checker\HeaderChecker;
 use Jose\Component\Checker\InvalidHeaderException;
+use Override;
 
-final class PayconiqJtiChecker implements HeaderChecker
+/**
+ * @internal used by PayconiqCallbackSignatureVerifier, not part of the public API
+ */
+final readonly class PayconiqJtiChecker implements HeaderChecker
 {
-    private const HEADER_NAME = 'https://payconiq.com/jti';
+    private const string HEADER_NAME = 'https://payconiq.com/jti';
 
     /**
-     * {@inheritdoc}
      * @throws InvalidHeaderException
      */
-    public function checkHeader($value): void
+    #[Override]
+    public function checkHeader(mixed $value): void
     {
         if (is_string($value) === false) {
             throw new InvalidHeaderException(
-                message: sprintf('"%s" must be a string.', self::HEADER_NAME),
-                header: self::HEADER_NAME,
-                value: $value,
+                sprintf('"%s" must be a string.', self::HEADER_NAME),
+                self::HEADER_NAME,
+                $value,
             );
         }
     }
 
+    #[Override]
     public function supportedHeader(): string
     {
         return self::HEADER_NAME;
     }
 
+    #[Override]
     public function protectedHeaderOnly(): bool
     {
         return false;
