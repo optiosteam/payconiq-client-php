@@ -62,11 +62,7 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
 
         self::assertTrue($verifier->isValid($token, self::PAYLOAD));
 
-        $jws = $verifier->loadAndVerifyJWS($token, self::PAYLOAD);
-        self::assertSame(
-            self::PAYMENT_PROFILE_ID,
-            $jws->getSignature(0)->getProtectedHeaderParameter('https://payconiq.com/sub'),
-        );
+        $verifier->verify($token, self::PAYLOAD);
 
         // the key set is fetched once, then cached
         $requests = $this->sentRequests();
@@ -143,7 +139,7 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
         $this->expectException(PayconiqCallbackSignatureVerificationException::class);
         $this->expectExceptionMessage('The callback signature is not valid: ' . $reason);
 
-        $this->verifier()->loadAndVerifyJWS($this->signedToken(headers: $headers), $payload);
+        $this->verifier()->verify($this->signedToken(headers: $headers), $payload);
     }
 
     public function testGarbageSignature(): void
@@ -183,7 +179,7 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
         $this->expectException(PayconiqCallbackSignatureVerificationException::class);
         $this->expectExceptionMessage('The callback signature is not valid: its key ID is not in Bancontact\'s key set');
 
-        $verifier->loadAndVerifyJWS($this->signedToken(headers: ['kid' => 'k9']), self::PAYLOAD);
+        $verifier->verify($this->signedToken(headers: ['kid' => 'k9']), self::PAYLOAD);
     }
 
     public function testTokenWithoutPayconiqHeaders(): void
@@ -200,7 +196,7 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
         $this->expectException(PayconiqCallbackSignatureVerificationException::class);
         $this->expectExceptionMessage('The following header parameters are mandatory: https://payconiq.com/sub');
 
-        $this->verifier()->loadAndVerifyJWS($token, self::PAYLOAD);
+        $this->verifier()->verify($token, self::PAYLOAD);
     }
 
     public function testTokenWithoutSubAndWithoutSubInCrit(): void
@@ -283,7 +279,7 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
         $this->expectException(PayconiqJWKSetException::class);
         $this->expectExceptionMessage('Fetching the key set from ' . self::KEY_SET_URL . ' answered HTTP 503.');
 
-        $verifier->loadAndVerifyJWS($this->signedToken(), self::PAYLOAD);
+        $verifier->verify($this->signedToken(), self::PAYLOAD);
     }
 
     public function testKeySetFetchWithoutResponse(): void
@@ -294,7 +290,7 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
         $this->expectException(PayconiqJWKSetException::class);
         $this->expectExceptionMessage('Fetching the key set from ' . self::KEY_SET_URL . ' got no response: Connection refused');
 
-        $verifier->loadAndVerifyJWS($this->signedToken(), self::PAYLOAD);
+        $verifier->verify($this->signedToken(), self::PAYLOAD);
     }
 
     public function testInvalidKeySet(): void
@@ -304,7 +300,7 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
         $this->expectException(PayconiqJWKSetException::class);
         $this->expectExceptionMessage('The key set is not valid');
 
-        $verifier->loadAndVerifyJWS($this->signedToken(), self::PAYLOAD);
+        $verifier->verify($this->signedToken(), self::PAYLOAD);
     }
 
     public function testCacheFailureIsAKeySetError(): void
@@ -316,7 +312,7 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
         $this->expectException(PayconiqJWKSetException::class);
         $this->expectExceptionMessage('Redis is down');
 
-        $this->verifier(cache: $cache)->loadAndVerifyJWS($this->signedToken(), self::PAYLOAD);
+        $this->verifier(cache: $cache)->verify($this->signedToken(), self::PAYLOAD);
     }
 
     private function verifier(

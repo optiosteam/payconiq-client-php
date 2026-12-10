@@ -13,7 +13,7 @@ $qrLink = 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay
 var_dump(PayconiqQrCodeGenerator::customizePaymentQrLink($qrLink, QrImageFormat::SVG, QrImageSize::EXTRA_LARGE));
 
 // A static QR code sticker
-var_dump(PayconiqQrCodeGenerator::generateStaticQRCodeLink('abc123', 'POS00001'));
+var_dump(PayconiqQrCodeGenerator::generateStaticQrCodeLink('abc123', 'POS00001'));
 
 // A QR code with metadata, for example on a receipt
-var_dump(PayconiqQrCodeGenerator::generateQRCodeWithMetadata('abc123', description: 'Invoice 42', amount: 1500));
+var_dump(PayconiqQrCodeGenerator::generateQrCodeWithMetadata('abc123', description: 'Invoice 42', amount: 1500));

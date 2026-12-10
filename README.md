@@ -20,7 +20,7 @@ API documentation: https://docs.bancontactpro.com/apis/merchant-payment.openapi
 - Online - App2App Linking
 - Online - Top-up
 
-Not supported yet: Loyalty Integration and the Payout Reconciliation API.
+Not supported yet: Loyalty Integration, the Payout Reconciliation API, acknowledging a payment (`POST /payments/{id}/acknowledge`, for payments in `PENDING_MERCHANT_ACKNOWLEDGEMENT`), the `identifyCallbackUrl` request field, and the `succeededAt` and debtor `message` response fields.
 
 ## Installation
 
@@ -139,7 +139,7 @@ $signature = $_SERVER['HTTP_SIGNATURE'];
 $payload = file_get_contents('php://input');
 
 try {
-    $verifier->loadAndVerifyJWS($signature, $payload);
+    $verifier->verify($signature, $payload);
 } catch (PayconiqCallbackSignatureVerificationException $exception) {
     // not from Bancontact, the message says why
     http_response_code(400);
@@ -161,6 +161,8 @@ The verifier downloads Bancontact's public keys and caches them for 12 hours. By
 $verifier = new PayconiqCallbackSignatureVerifier('MY_PAYMENT_PROFILE_ID', cache: $myPsr6Cache);
 ```
 
+In production, pass your own cache. The default one is in the system's temp directory, which other apps and users on the same server can also write to.
+
 Make sure your server clock is correct: the verifier rejects callbacks signed more than 1 minute in the future, so a clock that runs slow rejects real callbacks.
 
 ### QR code links
@@ -174,10 +176,10 @@ use Optios\Payconiq\PayconiqQrCodeGenerator;
 PayconiqQrCodeGenerator::customizePaymentQrLink($qrLink, QrImageFormat::SVG, QrImageSize::EXTRA_LARGE);
 
 // A static QR code sticker
-PayconiqQrCodeGenerator::generateStaticQRCodeLink('MY_PAYMENT_PROFILE_ID', 'POS00001');
+PayconiqQrCodeGenerator::generateStaticQrCodeLink('MY_PAYMENT_PROFILE_ID', 'POS00001');
 
 // A QR code with metadata, for example on a receipt or invoice
-PayconiqQrCodeGenerator::generateQRCodeWithMetadata('MY_PAYMENT_PROFILE_ID', description: 'Invoice 42', amount: 1500);
+PayconiqQrCodeGenerator::generateQrCodeWithMetadata('MY_PAYMENT_PROFILE_ID', description: 'Invoice 42', amount: 1500);
 ```
 
 ### Errors

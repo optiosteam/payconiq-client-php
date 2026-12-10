@@ -18,7 +18,7 @@ $signature = 'eyJ0eXAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxbg8xg';
 $payload = '{"paymentId":"5bdb1685b93d1c000bde96f2","amount":100,"createdAt":"2020-12-01T10:22:40.487Z","expireAt":"2020-12-01T10:42:40.487Z","status":"EXPIRED","currency":"EUR"}';
 
 try {
-    $verifier->loadAndVerifyJWS($signature, $payload);
+    $verifier->verify($signature, $payload);
 } catch (PayconiqCallbackSignatureVerificationException $exception) {
     // not from Bancontact, the message says why
     exit('Invalid signature: ' . $exception->getMessage());

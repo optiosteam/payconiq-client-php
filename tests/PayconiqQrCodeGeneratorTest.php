@@ -44,16 +44,16 @@ final class PayconiqQrCodeGeneratorTest extends TestCase
         );
     }
 
-    #[DataProvider('generateStaticQRCodeLinkProvider')]
-    public function testGenerateStaticQRCodeLink(QrImageFormat $format, QrImageSize $size, string $expected): void
+    #[DataProvider('generateStaticQrCodeLinkProvider')]
+    public function testGenerateStaticQrCodeLink(QrImageFormat $format, QrImageSize $size, string $expected): void
     {
-        self::assertSame($expected, PayconiqQrCodeGenerator::generateStaticQRCodeLink('abc123', 'POS0001', $format, $size));
+        self::assertSame($expected, PayconiqQrCodeGenerator::generateStaticQrCodeLink('abc123', 'POS0001', $format, $size));
     }
 
     /**
      * @return Iterator<string, array{QrImageFormat, QrImageSize, string}>
      */
-    public static function generateStaticQRCodeLinkProvider(): Iterator
+    public static function generateStaticQrCodeLinkProvider(): Iterator
     {
         $link = 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fl%2F1%2Fabc123%2FPOS0001';
 
@@ -62,8 +62,8 @@ final class PayconiqQrCodeGeneratorTest extends TestCase
         yield 'PNG large' => [QrImageFormat::PNG, QrImageSize::LARGE, $link . '&f=PNG&s=L'];
     }
 
-    #[DataProvider('generateQRCodeWithMetadataProvider')]
-    public function testGenerateQRCodeWithMetadata(
+    #[DataProvider('generateQrCodeWithMetadataProvider')]
+    public function testGenerateQrCodeWithMetadata(
         ?string $description,
         ?int $amount,
         ?string $reference,
@@ -73,14 +73,14 @@ final class PayconiqQrCodeGeneratorTest extends TestCase
     ): void {
         self::assertSame(
             $expected,
-            PayconiqQrCodeGenerator::generateQRCodeWithMetadata('abc123', $description, $amount, $reference, $format, $size),
+            PayconiqQrCodeGenerator::generateQrCodeWithMetadata('abc123', $description, $amount, $reference, $format, $size),
         );
     }
 
     /**
      * @return Iterator<string, array{string|null, int|null, string|null, QrImageFormat, QrImageSize, string}>
      */
-    public static function generateQRCodeWithMetadataProvider(): Iterator
+    public static function generateQrCodeWithMetadataProvider(): Iterator
     {
         $link = 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Ft%2F1%2Fabc123';
 
@@ -104,22 +104,37 @@ final class PayconiqQrCodeGeneratorTest extends TestCase
         yield 'no metadata' => [null, null, null, QrImageFormat::PNG, QrImageSize::SMALL, $link . '&f=PNG&s=S'];
     }
 
-    public function testGenerateQRCodeWithMetadataCountsCharactersNotBytes(): void
+    public function testTheSpellingOf2xStillWorks(): void
+    {
+        // PHP ignores the case of method names, so the 2.x spelling calls the same methods
+        self::assertSame(
+            PayconiqQrCodeGenerator::generateStaticQrCodeLink('abc123', 'POS0001'),
+            // @phpstan-ignore staticMethod.nameCase (the 2.x spelling, on purpose)
+            PayconiqQrCodeGenerator::generateStaticQRCodeLink('abc123', 'POS0001'),
+        );
+        self::assertSame(
+            PayconiqQrCodeGenerator::generateQrCodeWithMetadata('abc123', amount: 100),
+            // @phpstan-ignore staticMethod.nameCase (the 2.x spelling, on purpose)
+            PayconiqQrCodeGenerator::generateQRCodeWithMetadata('abc123', amount: 100),
+        );
+    }
+
+    public function testGenerateQrCodeWithMetadataCountsCharactersNotBytes(): void
     {
         $text = str_repeat('é', 35);
 
-        $link = PayconiqQrCodeGenerator::generateQRCodeWithMetadata('abc123', description: $text, reference: $text);
+        $link = PayconiqQrCodeGenerator::generateQrCodeWithMetadata('abc123', description: $text, reference: $text);
 
         self::assertStringContainsString(rawurlencode(rawurlencode($text)), $link);
     }
 
-    public function testGenerateQRCodeWithMetadataRejectsAProfileIdThatCannotBeInAUrl(): void
+    public function testGenerateQrCodeWithMetadataRejectsAProfileIdThatCannotBeInAUrl(): void
     {
         // for example read from a secret file with a line break at the end
         $this->expectException(PayconiqInvalidArgumentException::class);
         $this->expectExceptionMessage('The link is not valid');
 
-        PayconiqQrCodeGenerator::generateQRCodeWithMetadata("abc123\n");
+        PayconiqQrCodeGenerator::generateQrCodeWithMetadata("abc123\n");
     }
 
     public function testCustomizePaymentQrLinkRejectsAnInvalidLink(): void
@@ -131,7 +146,7 @@ final class PayconiqQrCodeGeneratorTest extends TestCase
     }
 
     #[DataProvider('invalidMetadataProvider')]
-    public function testGenerateQRCodeWithMetadataRejectsInvalidMetadata(
+    public function testGenerateQrCodeWithMetadataRejectsInvalidMetadata(
         ?string $description,
         ?int $amount,
         ?string $reference,
@@ -140,7 +155,7 @@ final class PayconiqQrCodeGeneratorTest extends TestCase
         $this->expectException(PayconiqInvalidArgumentException::class);
         $this->expectExceptionMessage($message);
 
-        PayconiqQrCodeGenerator::generateQRCodeWithMetadata('abc123', $description, $amount, $reference);
+        PayconiqQrCodeGenerator::generateQrCodeWithMetadata('abc123', $description, $amount, $reference);
     }
 
     /**

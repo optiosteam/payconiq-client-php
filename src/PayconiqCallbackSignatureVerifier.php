@@ -12,7 +12,6 @@ use Jose\Component\Checker\HeaderCheckerManager;
 use Jose\Component\Core\AlgorithmManager;
 use Jose\Component\Core\JWKSet;
 use Jose\Component\Signature\Algorithm\ES256;
-use Jose\Component\Signature\JWS;
 use Jose\Component\Signature\JWSTokenSupport;
 use Jose\Component\Signature\JWSVerifier;
 use Jose\Component\Signature\Serializer\CompactSerializer;
@@ -96,7 +95,7 @@ final readonly class PayconiqCallbackSignatureVerifier implements PayconiqCallba
     public function isValid(string $token, string $payload): bool
     {
         try {
-            $this->loadAndVerifyJWS($token, $payload);
+            $this->verify($token, $payload);
         } catch (Throwable) {
             return false;
         }
@@ -105,7 +104,7 @@ final readonly class PayconiqCallbackSignatureVerifier implements PayconiqCallba
     }
 
     #[Override]
-    public function loadAndVerifyJWS(string $token, string $payload): JWS
+    public function verify(string $token, string $payload): void
     {
         try {
             $jws = (new CompactSerializer())->unserialize($this->normalizeEcdsaSigIfNeeded($token, partLen: 32));
@@ -131,8 +130,6 @@ final readonly class PayconiqCallbackSignatureVerifier implements PayconiqCallba
         if ($verified === false) {
             throw $this->notValid('it does not match the body');
         }
-
-        return $jws;
     }
 
     private function notValid(string $reason, ?Throwable $previous = null): PayconiqCallbackSignatureVerificationException

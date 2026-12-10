@@ -22,7 +22,6 @@
         "php": "^8.3",
         "ext-json": "*",
         "ext-mbstring": "*",
-        "composer/ca-bundle": "^1.5",
         "guzzlehttp/guzzle": "^7.9 || ^8.0",
         "guzzlehttp/psr7": "^2.7 || ^3.0",
         "league/uri": "^7.6",

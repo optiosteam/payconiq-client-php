@@ -8,6 +8,9 @@ use Jose\Component\Checker\HeaderChecker;
 use Jose\Component\Checker\InvalidHeaderException;
 use Override;
 
+/**
+ * @internal used by PayconiqCallbackSignatureVerifier, not part of the public API
+ */
 final readonly class PayconiqPathChecker implements HeaderChecker
 {
     private const string HEADER_NAME = 'https://payconiq.com/path';

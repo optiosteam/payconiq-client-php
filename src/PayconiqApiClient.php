@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Optios\Payconiq;
 
-use Composer\CaBundle\CaBundle;
 use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\RequestOptions;
@@ -58,7 +57,6 @@ final readonly class PayconiqApiClient implements PayconiqApiClientInterface
         $this->httpClient = $httpClient ?? new Client([
             RequestOptions::TIMEOUT => self::TIMEOUT,
             RequestOptions::CONNECT_TIMEOUT => self::CONNECT_TIMEOUT,
-            RequestOptions::VERIFY => CaBundle::getBundledCaBundlePath(),
         ]);
         $this->requestFactory = $requestFactory ?? new HttpFactory();
         $this->streamFactory = $streamFactory ?? new HttpFactory();

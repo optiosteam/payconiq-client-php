@@ -41,7 +41,7 @@ final class PayconiqQrCodeGenerator
      * Used for:
      * - Static QR code (https://docs.bancontactpro.com/guides/instore/staticqr052025v4)
      */
-    public static function generateStaticQRCodeLink(
+    public static function generateStaticQrCodeLink(
         string $paymentProfileId,
         string $posId,
         QrImageFormat $format = QrImageFormat::PNG,
@@ -61,7 +61,7 @@ final class PayconiqQrCodeGenerator
      * @throws PayconiqInvalidArgumentException for metadata that is not valid, or a payment profile ID that cannot be
      *                                          used in a URL
      */
-    public static function generateQRCodeWithMetadata(
+    public static function generateQrCodeWithMetadata(
         string $paymentProfileId,
         ?string $description = null,
         ?int $amount = null,

@@ -57,6 +57,8 @@ $client = new PayconiqApiClient($apiKey, httpClient: $guzzle);
 $verifier = new PayconiqCallbackSignatureVerifier($paymentProfileId, httpClient: $guzzle, cache: $cache);
 ```
 
+The default HTTP client of `PayconiqApiClient` now uses your system's CA certificates, like Guzzle does by default, instead of the copy in `composer/ca-bundle`, which is no longer a dependency.
+
 The library now handles HTTP error statuses itself, so Guzzle's `http_errors` option no longer matters. Redirects are no longer followed: any answer other than 2xx throws a `PayconiqApiException`. Bancontact's API does not redirect.
 
 ## Requests are immutable
@@ -95,9 +97,9 @@ $search = new SearchPayments(from: $from, to: $to, paymentStatuses: [PaymentStat
 
 ## Callback verification
 
-The `$payload` argument is required, and the unused `$signature` argument is removed.
+`loadAndVerifyJWS()` is replaced by `verify()`, which returns nothing and throws when the callback is not from Bancontact. So the library's interface no longer returns web-token's `JWS` object. The `$payload` argument is required, and the unused `$signature` argument is removed.
 
-When Bancontact's public keys cannot be downloaded, read or loaded from your cache, `loadAndVerifyJWS()` now throws a `PayconiqJWKSetException`. In 2.x it threw a `PayconiqCallbackSignatureVerificationException`, as if the signature was not valid. `isValid()` still returns `false` in that case.
+When Bancontact's public keys cannot be downloaded, read or loaded from your cache, `verify()` now throws a `PayconiqJWKSetException`. In 2.x it threw a `PayconiqCallbackSignatureVerificationException`, as if the signature was not valid. `isValid()` still returns `false` in that case.
 
 The message of `PayconiqCallbackSignatureVerificationException` now says why the signature is not valid, for example `The callback signature is not valid: "https://payconiq.com/sub" should match the Payment profile ID`. In 2.x the reason was hidden in a previous exception.
 
@@ -106,10 +108,11 @@ A callback without one of the five Payconiq headers (`https://payconiq.com/sub`,
 ```php
 // 2.x
 $verifier->isValid($token, $payload, $signature);
+$jws = $verifier->loadAndVerifyJWS($token, $payload, $signature);
 
 // 3.0
 $verifier->isValid($token, $payload);
-$verifier->loadAndVerifyJWS($token, $payload);
+$verifier->verify($token, $payload);
 ```
 
 ## Creating a payment from a callback
@@ -133,7 +136,10 @@ $payment = Payment::createFromJson($payload);
 
 Responses and callbacks are now checked while they are read. A body that is not valid JSON, a missing field, a field of the wrong type, a date that cannot be read or an unknown payment status throws a `PayconiqInvalidResponseException` that names the field. 2.x threw a `JsonException`, `TypeError`, `ValueError` or Carbon exception instead.
 
-## QR code colour
+## QR codes
+
+`generateStaticQRCodeLink()` and `generateQRCodeWithMetadata()` are now spelled `generateStaticQrCodeLink()` and `generateQrCodeWithMetadata()`, like the other `Qr` names. The old spelling still works, because PHP ignores the case of method names, but update your calls: static analysis tools may warn about it.
+
 
 The colour has had no effect since 2.3, and is now removed: the `QrImageColor` enum and the `$color` argument of all `PayconiqQrCodeGenerator` methods. Remove the argument from your calls.
 
@@ -172,3 +178,5 @@ To replace the client or the verifier in tests, or to decorate them, use the new
 
 - `PayconiqApiClientInterface`
 - `PayconiqCallbackSignatureVerifierInterface`
+
+The header checkers in `Optios\Payconiq\HeaderChecker` are now `@internal`: the verifier uses them, and they can change in any release.
