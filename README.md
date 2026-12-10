@@ -119,7 +119,7 @@ Results come in pages of 50. The first page is 0: get the next one with `$client
 $iban = $client->getRefundIban('5bdb1685b93d1c000bde96f2');
 ```
 
-This returns the IBAN to refund a succeeded payment to. It does not refund anything: you make the bank transfer yourself.
+This returns the IBAN to refund a succeeded payment to. It does not refund anything: you make the bank transfer yourself. For any other payment, or without the `MERCHANT_REFUND` permission on your API key, Bancontact answers with an error.
 
 ### Verify a callback
 
