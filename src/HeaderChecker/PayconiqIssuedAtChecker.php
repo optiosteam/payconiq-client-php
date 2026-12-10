@@ -29,17 +29,17 @@ final readonly class PayconiqIssuedAtChecker implements HeaderChecker
         $iat = is_string($value) === true ? $this->parse($value) : null;
         if ($iat === null) {
             throw new InvalidHeaderException(
-                message: sprintf('"%s" has an invalid date format', self::HEADER_NAME),
-                header: self::HEADER_NAME,
-                value: $value,
+                sprintf('"%s" has an invalid date format', self::HEADER_NAME),
+                self::HEADER_NAME,
+                $value,
             );
         }
 
         if ($iat->gt(CarbonImmutable::now('UTC')->addSeconds(self::CLOCK_TOLERANCE_SECONDS))) {
             throw new InvalidHeaderException(
-                message: 'The JWT is issued in the future.',
-                header: self::HEADER_NAME,
-                value: $value,
+                'The JWT is issued in the future.',
+                self::HEADER_NAME,
+                $value,
             );
         }
     }

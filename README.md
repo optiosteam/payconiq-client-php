@@ -3,199 +3,232 @@
 
 # PHP Payconiq/Wero/Bancontact API Client (unofficial)
 
-Supported API version: v3
+A PHP client for the Bancontact (formerly Payconiq) merchant payment API v3: create, get, cancel and search payments, verify callbacks and build QR code links.
 
-Development sponsored by [Optios](https://www.optios.net)
+Development sponsored by [Optios](https://www.optios.net).
 
-API Documentation: https://docs.bancontactpro.com/apis/merchant-payment.openapi
+API documentation: https://docs.bancontactpro.com/apis/merchant-payment.openapi
 
 ## Supported API functions
-This library provides support for the following Payconiq API (v3) functions:
-- Payconiq Instore (V3) - Terminal & Display
-- Payconiq Instore (V3) - Static QR Sticker
-- Payconiq Instore (V3) - Receipt
-- Payconiq Invoice (V3) - Invoice
-- Payconiq Online (V3) - Custom Online
-- Payconiq Online (V3) - Checkout Flow Online
-- Payconiq Online (V3) - App2App Linking
-- Payconiq Online (V3) - Top-up
 
-Not supported yet:
-- Loyalty Integration
-- Payout Reconciliation API
+- Instore - Terminal & Display
+- Instore - Static QR Sticker
+- Instore - Receipt
+- Invoice
+- Online - Custom Online
+- Online - Checkout Flow Online
+- Online - App2App Linking
+- Online - Top-up
+
+Not supported yet: Loyalty Integration and the Payout Reconciliation API.
 
 ## Installation
 
-**Requirement**: PHP version >=8.2
+Requires PHP 8.3 or higher.
 
-```
+```bash
 composer require optiosteam/payconiq-client-php
 ```
 
-## Migrating from 1.x to 2.x: Migration Payconiq > WERO/Bancontact
+Upgrading from 2.x? See [UPGRADE.md](UPGRADE.md).
 
-The code has been updated for PHP 8 (constructor property promotion, enums, immutable with `readonly`, ...)
+## Usage
 
-All resources (`Payment`, `Creditor`, `Debtor`, `SearchResult`) are now immutable.
+The library has 3 main classes:
 
-**So if you are migrating your code from 1.x to 2.x, make sure to use the enums for PaymentStatus, QR code size, color & format, instead of the old constants**
+- `PayconiqApiClient`: calls the API to create, get, cancel and search payments.
+- `PayconiqCallbackSignatureVerifier`: checks that a callback really comes from Bancontact.
+- `PayconiqQrCodeGenerator`: builds QR code links.
 
-Setters on resources no longer exist.
+### Creating a client
 
-From version 2.1.0 onward, `transferAmount`, `tippingAmount` and `totalAmount` have been removed from the Payment resource since they are no longer returned by the API (see [here](https://github.com/optiosteam/payconiq-client-php/issues/18#issuecomment-3306512880)).
-
-## Description
-This library provides 3 main classes:
-- `PayconiqApiClient`
-- `PayconiqCallbackSignatureVerifier`
-- `PayconiqQrCodeGenerator`
-
-### PayconiqApiClient
-This is the main class for performing REST calls to the Payconiq API, e.g. create payments, cancel payments, search payments & refund payments.
-
-In the constructor you have to pass your Payconiq API key, optionally you can also inject your own Guzzle Client and specify if you want to use the production environment of the Payconiq API or the testing (Ext) environment.
 ```php
-public function __construct(string $apiKey, ClientInterface $httpClient = null, bool $useProd = true)
-```
-
-### PayconiqCallbackSignatureVerifier
-This class is used for TLS Two-way TLS Encryption Support (TLS-Mutual Authentication). It verifies the callback body, JSON Web Signature (JWS) and the header fields in the JOSE header.
-
-In the constructor you have to pass your Payconiq Payment Profile Id, optionally you can also inject your own Guzzle Client and Symfony Cache Adapter and specify if you want to use the production environment of the Payconiq API or the testing (Ext) environment.
-```php
-public function __construct(string $paymentProfileId, ClientInterface $httpClient = null, AdapterInterface $cache = null, bool $useProd = true)
-```
-
-The cache adapter is used to cache Payconiq's JWKS (JSON Web Key Set).
-By default this library will use the `FilesystemAdapter` which will use the file system for caching.
-If you'd like to use another caching system, like Redis for example, you can inject your own (e.g. `RedisAdapter`).
-
-List of Symfony's Cache Adapters: https://symfony.com/doc/current/components/cache.html#available-cache-adapters
-
-**Note**: when using the `PayconiqCallbackSignatureVerifier`, make sure your server time is correct because the verifier checks the issued-at header timestamp.
-
-### PayconiqQrCodeGenerator
-This class offers static functions to: 
-- Customize (color, size, format) QR code links (Used for `Terminal & Display` & `Custom Online`)
-- Generate static QR code stickers links (Used for `Static QR Sticker`)
-- Generate QR code links with metadata, like: description, amount & reference (Used for `Receipt`, `Invoice` & `Top-up`)
-
-
-## Some examples
-
-### Request payment
-```php
+use Optios\Payconiq\Enum\Environment;
 use Optios\Payconiq\PayconiqApiClient;
+
+$client = new PayconiqApiClient('MY_API_KEY', Environment::PREPRODUCTION);
+```
+
+The environment is `Environment::PRODUCTION` by default.
+
+By default the client uses Guzzle with a 10 second timeout. You can pass any [PSR-18](https://www.php-fig.org/psr/psr-18/) HTTP client instead:
+
+```php
+$client = new PayconiqApiClient('MY_API_KEY', Environment::PRODUCTION, httpClient: $myPsr18Client);
+```
+
+Type-hint `PayconiqApiClientInterface` in your own code, so you can replace the client in tests.
+
+### Request a payment
+
+```php
 use Optios\Payconiq\Request\RequestPayment;
 
-$apiKey = 'MY_PAYCONIQ_API_KEY';
-$client = new PayconiqApiClient($apiKey, null, false);
+$payment = $client->requestPayment(new RequestPayment(
+    amount: 100, // in cents, so € 1
+    callbackUrl: 'https://mywebsite.com/api/payconiq-webhook',
+    reference: 'ref123456',
+));
 
-$requestPayment = new RequestPayment(
-    100 // = € 1
-);
-$requestPayment->setCallbackUrl('https://mywebsite.com/api/payconiq-webhook');
-$requestPayment->setReference('ref123456');
-$requestPayment->setPosId('POS00001');
-
-$payment = $client->requestPayment($requestPayment);
-var_dump($payment);
+$payment->getPaymentId();
+$payment->getQrLink(); // show this QR code to the customer
 ```
 
-### Get payment
+With a `posId`, the payment is for a static QR code sticker:
+
 ```php
-use Optios\Payconiq\PayconiqApiClient;
+$payment = $client->requestPayment(new RequestPayment(amount: 100, posId: 'POS00001'));
+```
 
-$apiKey = 'MY_PAYCONIQ_API_KEY';
-$client = new PayconiqApiClient($apiKey, null, false);
+### Get a payment
 
+```php
 $payment = $client->getPayment('5bdb1685b93d1c000bde96f2');
-var_dump($payment);
+
+$payment->getStatus(); // a PaymentStatus enum, for example PaymentStatus::SUCCEEDED
 ```
 
-### Cancel payment
+### Cancel a payment
+
 ```php
-use Optios\Payconiq\PayconiqApiClient;
-
-$apiKey = 'MY_PAYCONIQ_API_KEY';
-$client = new PayconiqApiClient($apiKey, null, false);
-
 $client->cancelPayment('5bdb1685b93d1c000bde96f2');
 ```
 
 ### Search payments
+
 ```php
-use Carbon\Carbon;
-use Optios\Payconiq\PayconiqApiClient;
+use Carbon\CarbonImmutable;
+use Optios\Payconiq\Enum\PaymentStatus;
 use Optios\Payconiq\Request\SearchPayments;
 
-$apiKey = 'MY_PAYCONIQ_API_KEY';
-$client = new PayconiqApiClient($apiKey, null, false);
+$result = $client->searchPayments(new SearchPayments(
+    from: CarbonImmutable::now()->subDay(),
+    paymentStatuses: [PaymentStatus::SUCCEEDED],
+));
 
-$search = new SearchPayments(new Carbon('2020-12-01 00:00:00'));
-$searchResult = $client->searchPayments($search);
-var_dump($searchResult);
+foreach ($result->getDetails() as $payment) {
+    echo $payment->getPaymentId(), PHP_EOL;
+}
 ```
 
-### Refund payment
+Results come in pages of 50. The first page is 0: get the next one with `$client->searchPayments($search, page: 1)`. `$result->getTotalPages()` tells you how many pages there are.
+
+### Get the refund IBAN
+
 ```php
-use Optios\Payconiq\PayconiqApiClient;
-
-$apiKey = 'MY_PAYCONIQ_API_KEY';
-$client = new PayconiqApiClient($apiKey, null, false);
-
-$client->refundPayment('5bdb1685b93d1c000bde96f2');
+$iban = $client->getRefundIban('5bdb1685b93d1c000bde96f2');
 ```
 
-### Verify callback (JWS)
+This returns the IBAN to refund a succeeded payment to. It does not refund anything: you make the bank transfer yourself.
+
+### Verify a callback
+
+When a payment changes, Bancontact sends a POST request to your `callbackUrl`. Check its signature before you trust the body:
+
 ```php
+use Optios\Payconiq\Enum\Environment;
+use Optios\Payconiq\Exception\PayconiqCallbackSignatureVerificationException;
+use Optios\Payconiq\Exception\PayconiqJWKSetException;
 use Optios\Payconiq\PayconiqCallbackSignatureVerifier;
+use Optios\Payconiq\Resource\Payment\Payment;
 
-$paymentProfileId = '5fxxxxxxxxxxxf581'; //your payconiq payment profile id
+$verifier = new PayconiqCallbackSignatureVerifier('MY_PAYMENT_PROFILE_ID', Environment::PREPRODUCTION);
 
-// When Payconiq sends a POST to your webhook endpoint (callbackUrl), take the signature from the request header
-// e.g. Symfony: Symfony\Component\HttpFoundation\Request $request->headers->get('signature');
-$signature = 'eyJ0eXAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxbg8xg';
+// In Symfony: $request->headers->get('Signature') and $request->getContent()
+$signature = $_SERVER['HTTP_SIGNATURE'];
+$payload = file_get_contents('php://input');
 
-//POST body (payload)
-$payload = '{"paymentId":"5bdb1685b93d1c000bde96f2","transferAmount":0,"tippingAmount":0,"amount":100,"totalAmount":0,"createdAt":"2020-12-01T10:22:40.487Z","expireAt":"2020-12-01T10:42:40.487Z","status":"EXPIRED","currency":"EUR"}';
+try {
+    $verifier->loadAndVerifyJWS($signature, $payload);
+} catch (PayconiqCallbackSignatureVerificationException $exception) {
+    // not from Bancontact, the reason is in $exception->getPrevious()
+    http_response_code(400);
+    exit;
+} catch (PayconiqJWKSetException $exception) {
+    // Bancontact's public keys could not be downloaded: answer with an error, Bancontact retries for 24 hours
+    http_response_code(503);
+    exit;
+}
 
-$payconiqCallbackSignatureVerifier = new PayconiqCallbackSignatureVerifier($paymentProfileId, null, null, false);
-
-echo $payconiqCallbackSignatureVerifier->isValid($signature, $payload) ? 'valid' : 'invalid';
-
-var_dump($payconiqCallbackSignatureVerifier->loadAndVerifyJWS($signature, $payload));
+$payment = Payment::createFromJson($payload);
 ```
 
-### QR link generation
+Use `$verifier->isValid($signature, $payload)` if you only need `true` or `false`. It also returns `false` when the public keys could not be downloaded.
+
+The verifier downloads Bancontact's public keys and caches them for 12 hours. By default it caches them in files with Symfony's `FilesystemAdapter`. You can pass any [PSR-6](https://www.php-fig.org/psr/psr-6/) cache instead, such as a Redis adapter:
+
+```php
+$verifier = new PayconiqCallbackSignatureVerifier('MY_PAYMENT_PROFILE_ID', cache: $myPsr6Cache);
+```
+
+Make sure your server clock is correct: the verifier rejects callbacks signed more than 1 minute in the future, so a clock that runs slow rejects real callbacks.
+
+### QR code links
+
 ```php
 use Optios\Payconiq\Enum\QrImageFormat;
 use Optios\Payconiq\Enum\QrImageSize;
 use Optios\Payconiq\PayconiqQrCodeGenerator;
 
-//Example 1: customized QR code (defaults are PNG, SMALL)
-//e.g. coming from Optios\Payconiq\Resource\Payment\Payment->getQrLink()
-$qrLink = 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F73a222xxxxxxxxx00964';
-$customizedQRLink  = PayconiqQrCodeGenerator::customizePaymentQrLink(
-    $qrLink,
-    QrImageFormat::PNG,
-    QrImageSize::EXTRA_LARGE,
-);
-var_dump($customizedQRLink);
+// A payment's QR link ($payment->getQrLink()) in another format or size. The defaults are PNG and SMALL.
+PayconiqQrCodeGenerator::customizePaymentQrLink($qrLink, QrImageFormat::SVG, QrImageSize::EXTRA_LARGE);
 
-//Example 2: static QR code
-$staticQRLink = PayconiqQrCodeGenerator::generateStaticQRCodeLink('abc123', 'POS00001');
-var_dump($staticQRLink);
+// A static QR code sticker
+PayconiqQrCodeGenerator::generateStaticQRCodeLink('MY_PAYMENT_PROFILE_ID', 'POS00001');
+
+// A QR code with metadata, for example on a receipt or invoice
+PayconiqQrCodeGenerator::generateQRCodeWithMetadata('MY_PAYMENT_PROFILE_ID', description: 'Invoice 42', amount: 1500);
 ```
 
+### Errors
+
+Every exception this library throws implements `PayconiqExceptionInterface`, so you can catch them all at once:
+
+| Exception | When |
+|---|---|
+| `PayconiqApiException` | The API answered with an error. `getStatusCode()`, `getPayconiqCode()`, `getPayconiqMessage()` and `getTraceId()` tell you more. |
+| `PayconiqTransportException` | The request got no response, for example because of a timeout. |
+| `PayconiqInvalidResponseException` | A response or callback body does not have the expected format. |
+| `PayconiqCallbackSignatureVerificationException` | A callback signature is not valid. |
+| `PayconiqJWKSetException` | Bancontact's public keys could not be downloaded or read, so a callback could not be verified. |
+| `PayconiqInvalidArgumentException` | You passed a value that is not valid, such as a QR description longer than 35 characters. |
+
+```php
+use Optios\Payconiq\Exception\PayconiqApiException;
+use Optios\Payconiq\Exception\PayconiqExceptionInterface;
+
+try {
+    $payment = $client->getPayment($paymentId);
+} catch (PayconiqApiException $exception) {
+    if ($exception->getStatusCode() === 404) {
+        // the payment does not exist
+    }
+} catch (PayconiqExceptionInterface $exception) {
+    // any other problem
+}
+```
+
+More examples are in the [examples](examples) folder.
+
+## Versioning
+
+This library follows [semantic versioning](https://semver.org). Parameter names of public methods are covered too, so you can use named arguments safely: a renamed parameter only happens in a major version, and is listed in UPGRADE.md.
+
+## Development
+
+```bash
+composer install
+composer check   # code style, static analysis and tests
+```
+
+Or run them one by one: `composer cs`, `composer stan`, `composer test`. Use `composer cs-fix` to fix the code style.
+
 ## Contributing
-Feel free to submit pull requests for improvements & bug fixes.
 
-please ensure your pull request adheres to the following guidelines:
+Pull requests for bug fixes and improvements are welcome. Please describe the change, add tests, and make sure `composer check` passes.
 
-* Enter a meaningful pull request description.
-* Put a link to each library in your pull request ticket so it's easier to review.
-* Use the following format for libraries: [LIBRARY](LINK) - DESCRIPTION.
-* Make sure your text editor is set to remove trailing whitespace.
+Use named arguments for PHP's own functions and this library's code when they make a call clearer: to skip optional arguments, for bare `true`, `false`, `null`, `''` or numbers, and for long constructors. Call other libraries with positional arguments, because their parameter names may change in a minor version.
 
-MIT License
+## License
+
+MIT, see [LICENSE](LICENSE).

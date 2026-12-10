@@ -28,7 +28,6 @@ use phpseclib3\Math\BigInteger;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
-use Throwable;
 
 /**
  * Verifies real ES256 tokens with the real JWSLoader, so a change in web-token's API or behaviour shows up here.
@@ -112,6 +111,20 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
         self::assertFalse($this->verifier()->isValid($this->signedToken(), '{"paymentId":"abc","status":"FAILED"}'));
     }
 
+    public function testTamperedPayloadThrowsWithTheReason(): void
+    {
+        try {
+            $this->verifier()->loadAndVerifyJWS($this->signedToken(), '{"paymentId":"abc","status":"FAILED"}');
+        } catch (PayconiqCallbackSignatureVerificationException $exception) {
+            self::assertStringStartsWith('The callback signature is not valid: ', $exception->getMessage());
+            self::assertNotNull($exception->getPrevious());
+
+            return;
+        }
+
+        self::fail('The tampered payload was accepted.');
+    }
+
     public function testGarbageSignature(): void
     {
         [$header, $payload] = explode('.', $this->signedToken());
@@ -189,9 +202,10 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
     {
         $verifier = $this->verifier(new MockHandler([new Response(503, [], 'Service Unavailable')]));
 
-        $reason = $this->verificationFailureReason($verifier);
-        self::assertInstanceOf(PayconiqJWKSetException::class, $reason);
-        self::assertSame('Fetching the key set from ' . self::KEY_SET_URL . ' answered HTTP 503.', $reason->getMessage());
+        $this->expectException(PayconiqJWKSetException::class);
+        $this->expectExceptionMessage('Fetching the key set from ' . self::KEY_SET_URL . ' answered HTTP 503.');
+
+        $verifier->loadAndVerifyJWS($this->signedToken(), self::PAYLOAD);
     }
 
     public function testKeySetFetchWithoutResponse(): void
@@ -199,26 +213,20 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
         $exception = new ConnectException('Connection refused', new Request('GET', self::KEY_SET_URL));
         $verifier = $this->verifier(new MockHandler([$exception]));
 
-        $reason = $this->verificationFailureReason($verifier);
-        self::assertInstanceOf(PayconiqJWKSetException::class, $reason);
-        self::assertSame(
-            'Fetching the key set from ' . self::KEY_SET_URL . ' got no response: Connection refused',
-            $reason->getMessage(),
-        );
+        $this->expectException(PayconiqJWKSetException::class);
+        $this->expectExceptionMessage('Fetching the key set from ' . self::KEY_SET_URL . ' got no response: Connection refused');
+
+        $verifier->loadAndVerifyJWS($this->signedToken(), self::PAYLOAD);
     }
 
-    /**
-     * The previous exception of the PayconiqCallbackSignatureVerificationException that verifying a valid token throws
-     */
-    private function verificationFailureReason(PayconiqCallbackSignatureVerifier $verifier): ?Throwable
+    public function testInvalidKeySet(): void
     {
-        try {
-            $verifier->loadAndVerifyJWS($this->signedToken(), self::PAYLOAD);
-        } catch (PayconiqCallbackSignatureVerificationException $exception) {
-            return $exception->getPrevious();
-        }
+        $verifier = $this->verifier(new MockHandler([new Response(200, [], '<html>Maintenance</html>')]));
 
-        self::fail('The token is valid');
+        $this->expectException(PayconiqJWKSetException::class);
+        $this->expectExceptionMessage('The key set is not valid');
+
+        $verifier->loadAndVerifyJWS($this->signedToken(), self::PAYLOAD);
     }
 
     private function verifier(
@@ -282,11 +290,11 @@ final class PayconiqCallbackSignatureVerifierTest extends TestCase
         $headers = array_filter(array_merge($defaultHeaders, $headers), static fn($value): bool => $value !== null);
 
         $jws = (new JWSBuilder(new AlgorithmManager([new ES256()])))
-            ->withPayload(self::PAYLOAD, true)
+            ->withPayload(self::PAYLOAD, true) // detached: Bancontact sends the payload as the callback body
             ->addSignature($key ?? $this->key, $headers)
             ->build();
 
-        return (new CompactSerializer())->serialize($jws, 0);
+        return (new CompactSerializer())->serialize($jws, 0); // the first signature
     }
 
     private function rawSignature(string $token): string

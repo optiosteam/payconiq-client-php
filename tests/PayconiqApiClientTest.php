@@ -125,7 +125,7 @@ final class PayconiqApiClientTest extends TestCase
             paymentStatuses: [PaymentStatus::SUCCEEDED],
         );
 
-        $result = $this->client->searchPayments($search, 2, 100);
+        $result = $this->client->searchPayments($search, page: 2, size: 100);
 
         $request = $this->sentRequest();
         self::assertSame('POST', $request->getMethod());

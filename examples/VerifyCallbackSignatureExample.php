@@ -6,6 +6,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 use Optios\Payconiq\Enum\Environment;
 use Optios\Payconiq\Exception\PayconiqCallbackSignatureVerificationException;
+use Optios\Payconiq\Exception\PayconiqJWKSetException;
 use Optios\Payconiq\PayconiqCallbackSignatureVerifier;
 use Optios\Payconiq\Resource\Payment\Payment;
 
@@ -19,8 +20,11 @@ $payload = '{"paymentId":"5bdb1685b93d1c000bde96f2","amount":100,"createdAt":"20
 try {
     $verifier->loadAndVerifyJWS($signature, $payload);
 } catch (PayconiqCallbackSignatureVerificationException $exception) {
-    // the reason is in $exception->getPrevious()
+    // not from Bancontact, the reason is in $exception->getPrevious()
     exit('Invalid signature: ' . $exception->getMessage());
+} catch (PayconiqJWKSetException $exception) {
+    // Bancontact's public keys could not be downloaded: answer with an error, Bancontact retries for 24 hours
+    exit('Could not verify the signature: ' . $exception->getMessage());
 }
 
 $payment = Payment::createFromJson($payload);

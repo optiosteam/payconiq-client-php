@@ -24,17 +24,17 @@ final readonly class PayconiqSubChecker implements HeaderChecker
     {
         if (is_string($value) === false) {
             throw new InvalidHeaderException(
-                message: sprintf('"%s" must be a string.', self::HEADER_NAME),
-                header: self::HEADER_NAME,
-                value: $value,
+                sprintf('"%s" must be a string.', self::HEADER_NAME),
+                self::HEADER_NAME,
+                $value,
             );
         }
 
         if ($value !== $this->paymentProfileId) {
             throw new InvalidHeaderException(
-                message: sprintf('"%s" should match the Payment profile ID', self::HEADER_NAME),
-                header: self::HEADER_NAME,
-                value: $value,
+                sprintf('"%s" should match the Payment profile ID', self::HEADER_NAME),
+                self::HEADER_NAME,
+                $value,
             );
         }
     }

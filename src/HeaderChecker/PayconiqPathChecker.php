@@ -20,9 +20,9 @@ final readonly class PayconiqPathChecker implements HeaderChecker
     {
         if (filter_var($value, FILTER_VALIDATE_URL) === false) {
             throw new InvalidHeaderException(
-                message: sprintf('"%s" must be a valid url.', self::HEADER_NAME),
-                header: self::HEADER_NAME,
-                value: $value,
+                sprintf('"%s" must be a valid url.', self::HEADER_NAME),
+                self::HEADER_NAME,
+                $value,
             );
         }
     }

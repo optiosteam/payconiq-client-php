@@ -21,17 +21,17 @@ final readonly class PayconiqIssChecker implements HeaderChecker
     {
         if (is_string($value) === false) {
             throw new InvalidHeaderException(
-                message: sprintf('"%s" must be a string.', self::HEADER_NAME),
-                header: self::HEADER_NAME,
-                value: $value,
+                sprintf('"%s" must be a string.', self::HEADER_NAME),
+                self::HEADER_NAME,
+                $value,
             );
         }
 
         if ($value !== self::ISS_VALUE) {
             throw new InvalidHeaderException(
-                message: sprintf('"%s" should be "%s"', self::HEADER_NAME, self::ISS_VALUE),
-                header: self::HEADER_NAME,
-                value: $value,
+                sprintf('"%s" should be "%s"', self::HEADER_NAME, self::ISS_VALUE),
+                self::HEADER_NAME,
+                $value,
             );
         }
     }

@@ -20,9 +20,9 @@ final readonly class PayconiqJtiChecker implements HeaderChecker
     {
         if (is_string($value) === false) {
             throw new InvalidHeaderException(
-                message: sprintf('"%s" must be a string.', self::HEADER_NAME),
-                header: self::HEADER_NAME,
-                value: $value,
+                sprintf('"%s" must be a string.', self::HEADER_NAME),
+                self::HEADER_NAME,
+                $value,
             );
         }
     }

@@ -26,7 +26,7 @@ final class PayconiqApiException extends RuntimeException implements PayconiqExc
     public static function fromResponse(string $method, string $path, int $statusCode, string $body): self
     {
         try {
-            $error = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+            $error = json_decode($body, associative: true, flags: JSON_THROW_ON_ERROR);
         } catch (JsonException) {
             $error = null;
         }

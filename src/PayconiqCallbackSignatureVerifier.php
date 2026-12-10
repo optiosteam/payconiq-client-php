@@ -88,6 +88,9 @@ final readonly class PayconiqCallbackSignatureVerifier implements PayconiqCallba
     {
         try {
             return $this->loadAndVerify($token, $payload);
+        } catch (PayconiqJWKSetException $exception) {
+            // a problem on Bancontact's side, not an invalid signature
+            throw $exception;
         } catch (Throwable $exception) {
             throw new PayconiqCallbackSignatureVerificationException(
                 sprintf('The callback signature is not valid: %s', $exception->getMessage()),
@@ -98,7 +101,7 @@ final readonly class PayconiqCallbackSignatureVerifier implements PayconiqCallba
 
     private function loadAndVerify(string $token, string $payload): JWS
     {
-        $token = $this->normalizeEcdsaSigIfNeeded($token, 32);
+        $token = $this->normalizeEcdsaSigIfNeeded($token, partLen: 32);
 
         return $this->jwsLoader->loadAndVerify($token, $this->getJWKSet($this->keyId($token)), $payload)->getJws();
     }
@@ -201,13 +204,13 @@ final readonly class PayconiqCallbackSignatureVerifier implements PayconiqCallba
      */
     private function normalizeEcdsaSigIfNeeded(string $compactJws, int $partLen): string
     {
-        [$header, $payload, $signature] = explode('.', $compactJws, 3) + [null, null, null];
+        [$header, $payload, $signature] = explode('.', $compactJws, limit: 3) + [null, null, null];
         if ($signature === null || $signature === '') {
             return $compactJws;
         }
 
         $padding = str_repeat('=', (4 - strlen($signature) % 4) % 4);
-        $sig = base64_decode(strtr($signature, '-_', '+/') . $padding, true);
+        $sig = base64_decode(strtr($signature, '-_', '+/') . $padding, strict: true);
         if ($sig === false) {
             return $compactJws;
         }
@@ -228,7 +231,8 @@ final readonly class PayconiqCallbackSignatureVerifier implements PayconiqCallba
             return $compactJws;
         }
 
-        // phpseclib takes the length in bits; it pads r and s so a short one still gives 2 * $partLen bytes
+        // the arguments are r, s, the curve name (not needed) and the length in bits; phpseclib pads r and s, so
+        // a short one still gives 2 * $partLen bytes
         $raw = EcdsaP1363::save($rs['r'], $rs['s'], '', $partLen * 8);
 
         return sprintf('%s.%s.%s', $header, $payload, rtrim(strtr(base64_encode($raw), '+/', '-_'), '='));

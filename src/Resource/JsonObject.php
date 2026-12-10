@@ -39,12 +39,12 @@ final readonly class JsonObject
             throw new PayconiqInvalidResponseException('The body is not a JSON object.');
         }
 
-        return new self($decoded, '');
+        return new self($decoded, path: '');
     }
 
     public static function fromObject(object $object): self
     {
-        return new self($object, '');
+        return new self($object, path: '');
     }
 
     /**

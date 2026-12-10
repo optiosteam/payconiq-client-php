@@ -14,8 +14,8 @@ final class PayconiqApiExceptionTest extends TestCase
         $exception = PayconiqApiException::fromResponse(
             'POST',
             '/payments',
-            422,
-            '{"code":"INVALID_AMOUNT","message":"The amount is too low","traceId":"trace-id","spanId":"span-id"}',
+            statusCode: 422,
+            body: '{"code":"INVALID_AMOUNT","message":"The amount is too low","traceId":"trace-id","spanId":"span-id"}',
         );
 
         self::assertSame(
@@ -32,7 +32,7 @@ final class PayconiqApiExceptionTest extends TestCase
 
     public function testFromResponseWithoutJsonBody(): void
     {
-        $exception = PayconiqApiException::fromResponse('GET', '/payments/payment-id', 503, 'Service Unavailable');
+        $exception = PayconiqApiException::fromResponse('GET', '/payments/payment-id', statusCode: 503, body: 'Service Unavailable');
 
         self::assertSame('Bancontact answered HTTP 503 to GET /payments/payment-id', $exception->getMessage());
         self::assertSame(503, $exception->getStatusCode());
@@ -47,8 +47,8 @@ final class PayconiqApiExceptionTest extends TestCase
         $exception = PayconiqApiException::fromResponse(
             'GET',
             '/payments/payment-id',
-            400,
-            '{"code":1001,"message":{"text":"nested"},"traceId":null}',
+            statusCode: 400,
+            body: '{"code":1001,"message":{"text":"nested"},"traceId":null}',
         );
 
         self::assertSame('1001', $exception->getPayconiqCode());
