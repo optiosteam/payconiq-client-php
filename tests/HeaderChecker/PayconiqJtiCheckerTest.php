@@ -23,16 +23,17 @@ final class PayconiqJtiCheckerTest extends TestCase
     {
         $this->checker->checkHeader('valid');
         $this->expectException(InvalidHeaderException::class);
+        $this->expectExceptionMessage('"https://payconiq.com/jti" must be a string.');
         $this->checker->checkHeader(null);
     }
 
     public function testSupportedHeader(): void
     {
-        $this->assertEquals('https://payconiq.com/jti', $this->checker->supportedHeader());
+        self::assertSame('https://payconiq.com/jti', $this->checker->supportedHeader());
     }
 
     public function testProtectedHeaderOnly(): void
     {
-        $this->assertFalse($this->checker->protectedHeaderOnly());
+        self::assertFalse($this->checker->protectedHeaderOnly());
     }
 }

@@ -46,6 +46,13 @@ final class PayconiqIssuedAtCheckerTest extends TestCase
         $this->checker->checkHeader('Invalid date');
     }
 
+    public function testCheckHeaderWhenNotString(): void
+    {
+        $this->expectException(InvalidHeaderException::class);
+        $this->expectExceptionMessage('"https://payconiq.com/iat" has an invalid date format');
+        $this->checker->checkHeader(1692952101);
+    }
+
     public function testCheckHeaderWhenInFuture(): void
     {
         $this->expectException(InvalidHeaderException::class);
@@ -62,12 +69,12 @@ final class PayconiqIssuedAtCheckerTest extends TestCase
 
     public function testSupportedHeader(): void
     {
-        $this->assertEquals('https://payconiq.com/iat', $this->checker->supportedHeader());
+        self::assertSame('https://payconiq.com/iat', $this->checker->supportedHeader());
     }
 
     public function testProtectedHeaderOnly(): void
     {
-        $this->assertFalse($this->checker->protectedHeaderOnly());
+        self::assertFalse($this->checker->protectedHeaderOnly());
     }
 
     #[DoesNotPerformAssertions]

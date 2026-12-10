@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Optios\Payconiq\Resource\Payment;
 
+use Optios\Payconiq\Resource\JsonObject;
 use Optios\Payconiq\Resource\Payment\Debtor;
 use PHPUnit\Framework\TestCase;
 use Spatie\Snapshots\MatchesSnapshots;
-use stdClass;
 
 final class DebtorTest extends TestCase
 {
@@ -15,12 +15,22 @@ final class DebtorTest extends TestCase
 
     public function testDebtor(): void
     {
-        $obj = new stdClass();
-        $debtor = Debtor::createFromObject($obj);
+        $debtor = Debtor::fromJsonObject(JsonObject::fromObject((object) []));
 
-        $this->assertNull($debtor->getName());
-        $this->assertNull($debtor->getIban());
+        self::assertNull($debtor->getName());
+        self::assertNull($debtor->getIban());
 
-        $this->assertMatchesJsonSnapshot($debtor->toArray());
+        self::assertMatchesJsonSnapshot($debtor->toArray());
+    }
+
+    public function testDebtorWithNameAndIban(): void
+    {
+        $debtor = Debtor::fromJsonObject(JsonObject::fromObject((object) [
+            'name' => 'John Doe',
+            'iban' => '****1234',
+        ]));
+
+        self::assertSame('John Doe', $debtor->getName());
+        self::assertSame('****1234', $debtor->getIban());
     }
 }

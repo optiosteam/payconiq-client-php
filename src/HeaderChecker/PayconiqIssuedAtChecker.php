@@ -8,8 +8,9 @@ use Carbon\CarbonImmutable;
 use Exception;
 use Jose\Component\Checker\HeaderChecker;
 use Jose\Component\Checker\InvalidHeaderException;
+use Override;
 
-final class PayconiqIssuedAtChecker implements HeaderChecker
+final readonly class PayconiqIssuedAtChecker implements HeaderChecker
 {
     public const string IAT_FORMAT = 'Y-m-d\TH:i:s.uO';
     private const string HEADER_NAME = 'https://payconiq.com/iat';
@@ -20,27 +21,13 @@ final class PayconiqIssuedAtChecker implements HeaderChecker
     private const int CLOCK_TOLERANCE_SECONDS = 60;
 
     /**
-     * {@inheritdoc}
      * @throws InvalidHeaderException
      */
-    public function checkHeader($value): void
+    #[Override]
+    public function checkHeader(mixed $value): void
     {
-        try {
-            // Payconiq unexpectedly changed their format on 2023-08-23 to include nanoseconds,
-            // Since PHP doesn't support nanoseconds, we're "hacking" it by trimming it to microseconds
-
-            // It seems that on 2023-08-28 Payconiq changed it back to microsecond format, but since we can't trust
-            // their api, the regex determines if it's nanosecond or microsecond format and trims when needed
-
-            if (preg_match('/(?:\.)(\d{9})(?:Z|\+|-)/', $value) === 1) { // format with nanoseconds
-                $pos = strpos($value, '.');
-                $trimmed = substr($value, 0, $pos + 7) . substr($value, $pos + 10);
-
-                $iat = CarbonImmutable::createFromFormat(self::IAT_FORMAT, $trimmed);
-            } else {
-                $iat = new CarbonImmutable($value);
-            }
-        } catch (Exception) {
+        $iat = is_string($value) === true ? $this->parse($value) : null;
+        if ($iat === null) {
             throw new InvalidHeaderException(
                 message: sprintf('"%s" has an invalid date format', self::HEADER_NAME),
                 header: self::HEADER_NAME,
@@ -57,11 +44,31 @@ final class PayconiqIssuedAtChecker implements HeaderChecker
         }
     }
 
+    private function parse(string $value): ?CarbonImmutable
+    {
+        try {
+            // Payconiq unexpectedly changed their format on 2023-08-23 to include nanoseconds, and changed it back on
+            // 2023-08-28. PHP doesn't support nanoseconds, so a nanosecond value is trimmed to microseconds.
+            if (preg_match('/\.\d{9}(?:Z|\+|-)/', $value) === 1) {
+                $position = (int) strpos($value, '.');
+                $trimmed = substr($value, 0, $position + 7) . substr($value, $position + 10);
+
+                return CarbonImmutable::createFromFormat(self::IAT_FORMAT, $trimmed);
+            }
+
+            return new CarbonImmutable($value);
+        } catch (Exception) {
+            return null;
+        }
+    }
+
+    #[Override]
     public function supportedHeader(): string
     {
         return self::HEADER_NAME;
     }
 
+    #[Override]
     public function protectedHeaderOnly(): bool
     {
         return false;

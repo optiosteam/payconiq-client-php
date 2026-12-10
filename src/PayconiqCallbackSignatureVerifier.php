@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Optios\Payconiq;
 
-use Carbon\CarbonInterval;
 use GuzzleHttp\Client;
-use GuzzleHttp\ClientInterface;
+use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\RequestOptions;
 use Jose\Component\Checker\AlgorithmChecker;
 use Jose\Component\Checker\HeaderCheckerManager;
@@ -19,6 +18,7 @@ use Jose\Component\Signature\JWSTokenSupport;
 use Jose\Component\Signature\JWSVerifier;
 use Jose\Component\Signature\Serializer\CompactSerializer;
 use Jose\Component\Signature\Serializer\JWSSerializerManager;
+use Optios\Payconiq\Enum\Environment;
 use Optios\Payconiq\Exception\PayconiqCallbackSignatureVerificationException;
 use Optios\Payconiq\Exception\PayconiqJWKSetException;
 use Optios\Payconiq\HeaderChecker\PayconiqIssChecker;
@@ -26,58 +26,54 @@ use Optios\Payconiq\HeaderChecker\PayconiqIssuedAtChecker;
 use Optios\Payconiq\HeaderChecker\PayconiqJtiChecker;
 use Optios\Payconiq\HeaderChecker\PayconiqPathChecker;
 use Optios\Payconiq\HeaderChecker\PayconiqSubChecker;
+use Override;
 use phpseclib3\Crypt\EC\Formats\Signature\ASN1 as EcdsaAsn1;
 use phpseclib3\Crypt\EC\Formats\Signature\IEEE as EcdsaP1363;
-use Symfony\Component\Cache\Adapter\AdapterInterface;
+use phpseclib3\Math\BigInteger;
+use Psr\Cache\CacheItemPoolInterface;
+use Psr\Http\Client\ClientExceptionInterface;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\RequestFactoryInterface;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
-use Symfony\Contracts\Cache\ItemInterface;
 use Throwable;
 
-class PayconiqCallbackSignatureVerifier
+final readonly class PayconiqCallbackSignatureVerifier implements PayconiqCallbackSignatureVerifierInterface
 {
-    public const CERTIFICATES_PRODUCTION_URL = 'https://jwks.bancontact.net';
-    public const CERTIFICATES_STAGING_URL = 'https://jwks.preprod.bancontact.net';
-
     private const int TIMEOUT = 10;
     private const int CONNECT_TIMEOUT = 2;
+    private const int KEY_SET_CACHE_SECONDS = 12 * 3600;
+    private const int KEY_SET_REFETCH_INTERVAL_SECONDS = 5 * 60;
 
-    private readonly ClientInterface $httpClient;
-    private readonly AdapterInterface $cache;
-    private readonly JWSLoader $jwsLoader;
+    private ClientInterface $httpClient;
+    private CacheItemPoolInterface $cache;
+    private RequestFactoryInterface $requestFactory;
+    private JWSLoader $jwsLoader;
 
+    /**
+     * @param ClientInterface|null $httpClient any PSR-18 client, such as a Guzzle client; by default a Guzzle client
+     *                                         with a 10 second timeout
+     * @param CacheItemPoolInterface|null $cache any PSR-6 cache, such as a Symfony cache adapter, for Bancontact's
+     *                                           key set; by default a FilesystemAdapter
+     */
     public function __construct(
         string $paymentProfileId,
+        private Environment $environment = Environment::PRODUCTION,
         ?ClientInterface $httpClient = null,
-        ?AdapterInterface $cache = null,
-        private readonly bool $useProd = true,
+        ?CacheItemPoolInterface $cache = null,
+        ?RequestFactoryInterface $requestFactory = null,
     ) {
-        $httpClient ??= new Client([
+        $this->httpClient = $httpClient ?? new Client([
             RequestOptions::TIMEOUT => self::TIMEOUT,
             RequestOptions::CONNECT_TIMEOUT => self::CONNECT_TIMEOUT,
         ]);
-
-        $cache ??= new FilesystemAdapter();
-
-        $this->httpClient = $httpClient;
-        $this->cache = $cache;
-
-        $this->jwsLoader = $this->initializeJwsLoader($paymentProfileId);
+        $this->cache = $cache ?? new FilesystemAdapter();
+        $this->requestFactory = $requestFactory ?? new HttpFactory();
+        $this->jwsLoader = $this->createJwsLoader($paymentProfileId);
     }
 
-    private function getCertificatesUrl(): string
+    #[Override]
+    public function isValid(string $token, string $payload): bool
     {
-        return $this->useProd === true ? self::CERTIFICATES_PRODUCTION_URL : self::CERTIFICATES_STAGING_URL;
-    }
-
-    /**
-     * @param int|null $signature Deprecated since 2.3 and will be removed in 3.0
-     */
-    public function isValid(string $token, ?string $payload = null, ?int $signature = 0): bool
-    {
-        if (func_num_args() > 2) {
-            $this->deprecateSignatureArgument(__METHOD__);
-        }
-
         try {
             $this->loadAndVerify($token, $payload);
         } catch (Throwable) {
@@ -87,48 +83,24 @@ class PayconiqCallbackSignatureVerifier
         return true;
     }
 
-    /**
-     * @param int|null $signature Deprecated since 2.3 and will be removed in 3.0
-     *
-     * @throws PayconiqCallbackSignatureVerificationException
-     */
-    public function loadAndVerifyJWS(string $token, ?string $payload = null, ?int $signature = 0): JWS
+    #[Override]
+    public function loadAndVerifyJWS(string $token, string $payload): JWS
     {
-        if (func_num_args() > 2) {
-            $this->deprecateSignatureArgument(__METHOD__);
-        }
-
         try {
             return $this->loadAndVerify($token, $payload);
-        } catch (Throwable $e) {
+        } catch (Throwable $exception) {
             throw new PayconiqCallbackSignatureVerificationException(
-                $this->useProd,
-                sprintf('Something went wrong while loading and verifying the JWS. Error: %s', $e->getMessage()),
-                $e->getCode(),
-                $e,
+                sprintf('The callback signature is not valid: %s', $exception->getMessage()),
+                previous: $exception,
             );
         }
     }
 
-    private function loadAndVerify(string $token, ?string $payload): JWS
+    private function loadAndVerify(string $token, string $payload): JWS
     {
         $token = $this->normalizeEcdsaSigIfNeeded($token, 32);
 
         return $this->jwsLoader->loadAndVerify($token, $this->getJWKSet($this->keyId($token)), $payload)->getJws();
-    }
-
-    /**
-     * Silenced, as Symfony and web-token do: error handlers still log it, but it is not displayed.
-     */
-    private function deprecateSignatureArgument(string $method): void
-    {
-        @trigger_error(
-            sprintf(
-                'Since 2.3, passing $signature to %s() is deprecated: it has no effect and is removed in 3.0.',
-                $method,
-            ),
-            E_USER_DEPRECATED,
-        );
     }
 
     /**
@@ -153,12 +125,12 @@ class PayconiqCallbackSignatureVerifier
      */
     private function claimJWKSetRefetch(): bool
     {
-        $item = $this->cache->getItem('payconiq_certificates_refetched_' . md5($this->getCertificatesUrl()));
+        $item = $this->cache->getItem($this->keySetCacheKey() . '_refetched');
         if ($item->isHit() === true) {
             return false;
         }
 
-        $this->cache->save($item->set(true)->expiresAfter(CarbonInterval::minutes(5)));
+        $this->cache->save($item->set(true)->expiresAfter(self::KEY_SET_REFETCH_INTERVAL_SECONDS));
 
         return true;
     }
@@ -170,72 +142,96 @@ class PayconiqCallbackSignatureVerifier
      */
     private function fetchJWKSet(bool $refresh): JWKSet
     {
+        $item = $this->cache->getItem($this->keySetCacheKey());
+        $cached = $item->isHit() === true ? $item->get() : null;
+        if ($refresh === false && is_string($cached) === true) {
+            return $this->parseJWKSet($cached);
+        }
+
+        $url = $this->environment->keySetUrl();
         try {
-            $url = $this->getCertificatesUrl();
-            $cacheKey = 'payconiq_certificates_' . md5($url);
-
-            $JWKSetJson = $this->cache->get(
-                key: $cacheKey,
-                callback: function (ItemInterface $item) use ($url) {
-                    $item->expiresAfter(CarbonInterval::hour(12));
-
-                    $response = $this->httpClient->get($url);
-                    $json = $response->getBody()->getContents();
-                    // parsed here, so an invalid response throws and is not cached
-                    JWKSet::createFromJson($json);
-
-                    return $json;
-                },
-                // INF makes the cache call the callback, even when the key set is cached
-                beta: $refresh === true ? INF : null,
-            );
-
-            return JWKSet::createFromJson($JWKSetJson);
-        } catch (Throwable $e) {
+            $response = $this->httpClient->sendRequest($this->requestFactory->createRequest('GET', $url));
+        } catch (ClientExceptionInterface $exception) {
             throw new PayconiqJWKSetException(
-                $this->useProd,
-                sprintf('Something went wrong while fetching the JWK Set. Error: %s', $e->getMessage()),
-                $e->getCode(),
-                $e,
+                sprintf('Fetching the key set from %s got no response: %s', $url, $exception->getMessage()),
+                previous: $exception,
             );
         }
+
+        if ($response->getStatusCode() !== 200) {
+            throw new PayconiqJWKSetException(
+                sprintf('Fetching the key set from %s answered HTTP %d.', $url, $response->getStatusCode()),
+            );
+        }
+
+        $json = (string) $response->getBody();
+        // parsed before caching, so an invalid response is not cached
+        $jwkSet = $this->parseJWKSet($json);
+        $this->cache->save($item->set($json)->expiresAfter(self::KEY_SET_CACHE_SECONDS));
+
+        return $jwkSet;
+    }
+
+    /**
+     * @throws PayconiqJWKSetException
+     */
+    private function parseJWKSet(string $json): JWKSet
+    {
+        try {
+            return JWKSet::createFromJson($json);
+        } catch (Throwable $exception) {
+            throw new PayconiqJWKSetException(
+                sprintf('The key set is not valid: %s', $exception->getMessage()),
+                previous: $exception,
+            );
+        }
+    }
+
+    /**
+     * The same key as in 2.x, so an upgrade keeps using the cached key set.
+     */
+    private function keySetCacheKey(): string
+    {
+        return 'payconiq_certificates_' . md5($this->environment->keySetUrl());
     }
 
     /**
      * If the compact JWS uses a DER-encoded ECDSA signature, convert it to JOSE raw (r||s).
      * $partLen: 32 for ES256, 48 for ES384, 66 for ES512.
      */
-    private function normalizeEcdsaSigIfNeeded(string $compactJws, int $partLen = 32): string
+    private function normalizeEcdsaSigIfNeeded(string $compactJws, int $partLen): string
     {
-        [$h, $p, $sB64u] = explode('.', $compactJws, 3) + [null, null, null];
-        if ($sB64u === null || $sB64u === '') {
+        [$header, $payload, $signature] = explode('.', $compactJws, 3) + [null, null, null];
+        if ($signature === null || $signature === '') {
             return $compactJws;
         }
 
-        // base64url decode signature
-        $pad = (4 - strlen($sB64u) % 4) % 4;
-        $sig = base64_decode(strtr($sB64u, '-_', '+/') . str_repeat('=', $pad), true);
+        $padding = str_repeat('=', (4 - strlen($signature) % 4) % 4);
+        $sig = base64_decode(strtr($signature, '-_', '+/') . $padding, true);
         if ($sig === false) {
             return $compactJws;
         }
 
-        // already raw r||s of expected length? nothing to do.
+        // already raw r||s of the expected length: nothing to do
         if (strlen($sig) === 2 * $partLen) {
             return $compactJws;
         }
 
-        // Try DER → raw using phpseclib helpers
-        $rs = EcdsaAsn1::load($sig); // ['r'=>BigInteger,'s'=>BigInteger], or false or null if it is not DER
-        if (is_array($rs) === false) {
-            // Not DER - leave as-is and let the verifier decide
+        // ['r' => BigInteger, 's' => BigInteger], or false or null if it is not DER
+        $rs = EcdsaAsn1::load($sig);
+        if (
+            is_array($rs) === false
+            || (($rs['r'] ?? null) instanceof BigInteger) === false
+            || (($rs['s'] ?? null) instanceof BigInteger) === false
+        ) {
+            // not DER: leave it as it is and let the verifier decide
             return $compactJws;
         }
 
         // phpseclib takes the length in bits; it pads r and s so a short one still gives 2 * $partLen bytes
-        $raw = EcdsaP1363::save($rs['r'], $rs['s'], null, $partLen * 8);
-        $sB64u = rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
+        $raw = EcdsaP1363::save($rs['r'], $rs['s'], '', $partLen * 8);
 
-        return "$h.$p.$sB64u";
+        return sprintf('%s.%s.%s', $header, $payload, rtrim(strtr(base64_encode($raw), '+/', '-_'), '='));
     }
 
     /**
@@ -252,17 +248,11 @@ class PayconiqCallbackSignatureVerifier
         return is_string($header['kid'] ?? null) === true ? $header['kid'] : null;
     }
 
-    private function initializeJwsLoader(string $paymentProfileId): JWSLoader
+    private function createJwsLoader(string $paymentProfileId): JWSLoader
     {
         return new JWSLoader(
-            new JWSSerializerManager([
-                new CompactSerializer(),
-            ]),
-            new JWSVerifier(
-                new AlgorithmManager([
-                    new ES256(),
-                ]),
-            ),
+            new JWSSerializerManager([new CompactSerializer()]),
+            new JWSVerifier(new AlgorithmManager([new ES256()])),
             new HeaderCheckerManager(
                 [
                     new AlgorithmChecker(['ES256']),
@@ -272,9 +262,7 @@ class PayconiqCallbackSignatureVerifier
                     new PayconiqJtiChecker(),
                     new PayconiqPathChecker(),
                 ],
-                [
-                    new JWSTokenSupport(),
-                ],
+                [new JWSTokenSupport()],
             ),
         );
     }

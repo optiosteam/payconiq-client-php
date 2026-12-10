@@ -6,6 +6,7 @@ namespace Optios\Payconiq\HeaderChecker;
 
 use Jose\Component\Checker\HeaderChecker;
 use Jose\Component\Checker\InvalidHeaderException;
+use Override;
 
 final readonly class PayconiqSubChecker implements HeaderChecker
 {
@@ -16,10 +17,10 @@ final readonly class PayconiqSubChecker implements HeaderChecker
     ) {}
 
     /**
-     * {@inheritdoc}
      * @throws InvalidHeaderException
      */
-    public function checkHeader($value): void
+    #[Override]
+    public function checkHeader(mixed $value): void
     {
         if (is_string($value) === false) {
             throw new InvalidHeaderException(
@@ -38,11 +39,13 @@ final readonly class PayconiqSubChecker implements HeaderChecker
         }
     }
 
+    #[Override]
     public function supportedHeader(): string
     {
         return self::HEADER_NAME;
     }
 
+    #[Override]
     public function protectedHeaderOnly(): bool
     {
         return false;

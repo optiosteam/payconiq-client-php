@@ -36,11 +36,11 @@ final class PayconiqIssCheckerTest extends TestCase
 
     public function testSupportedHeader(): void
     {
-        $this->assertEquals('https://payconiq.com/iss', $this->checker->supportedHeader());
+        self::assertSame('https://payconiq.com/iss', $this->checker->supportedHeader());
     }
 
     public function testProtectedHeaderOnly(): void
     {
-        $this->assertFalse($this->checker->protectedHeaderOnly());
+        self::assertFalse($this->checker->protectedHeaderOnly());
     }
 }

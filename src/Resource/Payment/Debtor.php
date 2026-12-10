@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Optios\Payconiq\Resource\Payment;
 
-use stdClass;
+use Optios\Payconiq\Exception\PayconiqInvalidResponseException;
+use Optios\Payconiq\Resource\JsonObject;
 
 final readonly class Debtor
 {
@@ -14,21 +15,21 @@ final readonly class Debtor
     ) {}
 
     /**
-     * @deprecated Use createFromObject() instead.
+     * @internal
+     *
+     * @throws PayconiqInvalidResponseException
      */
-    public static function createFromStdClass(stdClass $class): self
-    {
-        return self::createFromObject($class);
-    }
-
-    public static function createFromObject(object $obj): self
+    public static function fromJsonObject(JsonObject $json): self
     {
         return new self(
-            name: $obj->name ?? null,
-            iban: $obj->iban ?? null,
+            name: $json->nullableString('name'),
+            iban: $json->nullableString('iban'),
         );
     }
 
+    /**
+     * @return array{name: string|null, iban: string|null}
+     */
     public function toArray(): array
     {
         return [

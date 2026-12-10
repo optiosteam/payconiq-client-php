@@ -2,25 +2,26 @@
 
 declare(strict_types=1);
 
-ini_set('display_errors', '1');
-ini_set('display_startup_errors', '1');
-error_reporting(E_ALL);
+require_once __DIR__ . '/../vendor/autoload.php';
 
-require_once __DIR__ . "/../vendor/autoload.php";
-
+use Optios\Payconiq\Enum\Environment;
+use Optios\Payconiq\Exception\PayconiqCallbackSignatureVerificationException;
 use Optios\Payconiq\PayconiqCallbackSignatureVerifier;
+use Optios\Payconiq\Resource\Payment\Payment;
 
-$paymentProfileId = '5fxxxxxxxxxxxf581'; //your payconiq payment profile id
+$verifier = new PayconiqCallbackSignatureVerifier('MY_PAYMENT_PROFILE_ID', Environment::PREPRODUCTION);
 
-// When Payconiq sends a POST to your webhook endpoint (callbackUrl), take the signature from the request header
-// e.g. Symfony: Symfony\Component\HttpFoundation\Request $request->headers->get('signature');
-$signature = 'eyJ0eXAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxbg8xg';
-
-//POST body (payload)
+// From the callback request: the Signature header and the raw body.
+// In Symfony: $request->headers->get('Signature') and $request->getContent()
+$signature = 'eyJ0eXAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxbg8xg';
 $payload = '{"paymentId":"5bdb1685b93d1c000bde96f2","amount":100,"createdAt":"2020-12-01T10:22:40.487Z","expireAt":"2020-12-01T10:42:40.487Z","status":"EXPIRED","currency":"EUR"}';
 
-$payconiqCallbackSignatureVerifier = new PayconiqCallbackSignatureVerifier($paymentProfileId, null, null, false);
+try {
+    $verifier->loadAndVerifyJWS($signature, $payload);
+} catch (PayconiqCallbackSignatureVerificationException $exception) {
+    // the reason is in $exception->getPrevious()
+    exit('Invalid signature: ' . $exception->getMessage());
+}
 
-echo $payconiqCallbackSignatureVerifier->isValid($signature, $payload) === true ? 'valid' : 'invalid';
-
-var_dump($payconiqCallbackSignatureVerifier->loadAndVerifyJWS($signature, $payload));
+$payment = Payment::createFromJson($payload);
+var_dump($payment->getStatus());

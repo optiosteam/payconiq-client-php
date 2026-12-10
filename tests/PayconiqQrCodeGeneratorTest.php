@@ -4,252 +4,129 @@ declare(strict_types=1);
 
 namespace Tests\Optios\Payconiq;
 
-use Exception;
-use InvalidArgumentException;
 use Iterator;
-use Optios\Payconiq\Enum\QrImageColor;
 use Optios\Payconiq\Enum\QrImageFormat;
 use Optios\Payconiq\Enum\QrImageSize;
+use Optios\Payconiq\Exception\PayconiqInvalidArgumentException;
 use Optios\Payconiq\PayconiqQrCodeGenerator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class PayconiqQrCodeGeneratorTest extends TestCase
 {
-    #[DataProvider('getCustomizePaymentQrLinkData')]
-    public function testCustomizePaymentQrLink(array $data, string $expected): void
+    private const string QR_LINK = 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F73a222957726d63d26400964';
+
+    public function testCustomizePaymentQrLinkDefaultsToSmallPng(): void
     {
-        $this->assertSame(
+        self::assertSame(self::QR_LINK . '&f=PNG&s=S', PayconiqQrCodeGenerator::customizePaymentQrLink(self::QR_LINK));
+    }
+
+    #[DataProvider('customizePaymentQrLinkProvider')]
+    public function testCustomizePaymentQrLink(QrImageFormat $format, QrImageSize $size, string $expected): void
+    {
+        self::assertSame($expected, PayconiqQrCodeGenerator::customizePaymentQrLink(self::QR_LINK, $format, $size));
+    }
+
+    /**
+     * @return Iterator<string, array{QrImageFormat, QrImageSize, string}>
+     */
+    public static function customizePaymentQrLinkProvider(): Iterator
+    {
+        yield 'SVG medium' => [QrImageFormat::SVG, QrImageSize::MEDIUM, self::QR_LINK . '&f=SVG&s=M'];
+        yield 'PNG large' => [QrImageFormat::PNG, QrImageSize::LARGE, self::QR_LINK . '&f=PNG&s=L'];
+    }
+
+    public function testCustomizePaymentQrLinkReplacesExistingImageParameters(): void
+    {
+        self::assertSame(
+            self::QR_LINK . '&f=SVG&s=XL',
+            PayconiqQrCodeGenerator::customizePaymentQrLink(self::QR_LINK . '&f=PNG&s=S', QrImageFormat::SVG, QrImageSize::EXTRA_LARGE),
+        );
+    }
+
+    #[DataProvider('generateStaticQRCodeLinkProvider')]
+    public function testGenerateStaticQRCodeLink(QrImageFormat $format, QrImageSize $size, string $expected): void
+    {
+        self::assertSame($expected, PayconiqQrCodeGenerator::generateStaticQRCodeLink('abc123', 'POS0001', $format, $size));
+    }
+
+    /**
+     * @return Iterator<string, array{QrImageFormat, QrImageSize, string}>
+     */
+    public static function generateStaticQRCodeLinkProvider(): Iterator
+    {
+        $link = 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fl%2F1%2Fabc123%2FPOS0001';
+
+        yield 'PNG small' => [QrImageFormat::PNG, QrImageSize::SMALL, $link . '&f=PNG&s=S'];
+        yield 'SVG medium' => [QrImageFormat::SVG, QrImageSize::MEDIUM, $link . '&f=SVG&s=M'];
+        yield 'PNG large' => [QrImageFormat::PNG, QrImageSize::LARGE, $link . '&f=PNG&s=L'];
+    }
+
+    #[DataProvider('generateQRCodeWithMetadataProvider')]
+    public function testGenerateQRCodeWithMetadata(
+        ?string $description,
+        ?int $amount,
+        ?string $reference,
+        QrImageFormat $format,
+        QrImageSize $size,
+        string $expected,
+    ): void {
+        self::assertSame(
             $expected,
-            PayconiqQrCodeGenerator::customizePaymentQrLink(
-                qrLink: $data['link'],
-                format: $data['format'],
-                size: $data['size'],
-            ),
+            PayconiqQrCodeGenerator::generateQRCodeWithMetadata('abc123', $description, $amount, $reference, $format, $size),
         );
     }
 
-    public static function getCustomizePaymentQrLinkData(): Iterator
+    /**
+     * @return Iterator<string, array{string|null, int|null, string|null, QrImageFormat, QrImageSize, string}>
+     */
+    public static function generateQRCodeWithMetadataProvider(): Iterator
     {
-        $qrLink = 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F73a222957726d63d26400964';
-        yield 'Customize - Default' => [
-            'data' => [
-                'link' => $qrLink,
-                'format' => QrImageFormat::PNG,
-                'size' => QrImageSize::SMALL,
-            ],
-            'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F73a222957726d63d26400964&f=PNG&s=S&cl=magenta',
+        $link = 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Ft%2F1%2Fabc123';
+
+        yield 'amount and reference' => [
+            null,
+            1000,
+            '#123.abc!@',
+            QrImageFormat::PNG,
+            QrImageSize::SMALL,
+            $link . '%3FA%3D1000%26R%3D%2523123.abc%2521%2540&f=PNG&s=S',
         ];
-        yield 'Customize - SVG Medium' => [
-            'data' => [
-                'link' => $qrLink,
-                'format' => QrImageFormat::SVG,
-                'size' => QrImageSize::MEDIUM,
-            ],
-            'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F73a222957726d63d26400964&f=SVG&s=M&cl=magenta',
+        yield 'description, amount and reference' => [
+            'please pay me',
+            1000,
+            '#123.abc!@--%123--',
+            QrImageFormat::SVG,
+            QrImageSize::MEDIUM,
+            $link . '%3FD%3Dplease%2520pay%2520me%26A%3D1000%26R%3D%2523123.abc%2521%2540--%2525123--&f=SVG&s=M',
         ];
-        yield 'Customize - PNG Large' => [
-            'data' => [
-                'link' => $qrLink,
-                'format' => QrImageFormat::PNG,
-                'size' => QrImageSize::LARGE,
-            ],
-            'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F73a222957726d63d26400964&f=PNG&s=L&cl=magenta',
-        ];
+        yield 'amount only' => [null, 9900, null, QrImageFormat::PNG, QrImageSize::LARGE, $link . '%3FA%3D9900&f=PNG&s=L'];
+        yield 'no metadata' => [null, null, null, QrImageFormat::PNG, QrImageSize::SMALL, $link . '&f=PNG&s=S'];
     }
 
-    #[DataProvider('getGenerateStaticQRCodeLinkData')]
-    public function testGenerateStaticQRCodeLink(array $data, string $expected): void
-    {
-        $this->assertSame(
-            $expected,
-            PayconiqQrCodeGenerator::generateStaticQRCodeLink(
-                paymentProfileId: $data['payment_profile_id'],
-                posId: $data['pos_id'],
-                format: $data['format'],
-                size: $data['size'],
-            ),
-        );
+    #[DataProvider('invalidMetadataProvider')]
+    public function testGenerateQRCodeWithMetadataRejectsInvalidMetadata(
+        ?string $description,
+        ?int $amount,
+        ?string $reference,
+        string $message,
+    ): void {
+        $this->expectException(PayconiqInvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+
+        PayconiqQrCodeGenerator::generateQRCodeWithMetadata('abc123', $description, $amount, $reference);
     }
 
-    public static function getGenerateStaticQRCodeLinkData(): Iterator
+    /**
+     * @return Iterator<string, array{string|null, int|null, string|null, string}>
+     */
+    public static function invalidMetadataProvider(): Iterator
     {
-        $paymentProfileId = 'abc123';
-        $posId = 'POS0001';
-        yield 'Static - Default' => [
-            'data' => [
-                'payment_profile_id' => $paymentProfileId,
-                'pos_id' => $posId,
-                'format' => QrImageFormat::PNG,
-                'size' => QrImageSize::SMALL,
-            ],
-            'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fl%2F1%2Fabc123%2FPOS0001&f=PNG&s=S&cl=magenta',
-        ];
-        yield 'Static - SVG Medium' => [
-            'data' => [
-                'payment_profile_id' => $paymentProfileId,
-                'pos_id' => $posId,
-                'format' => QrImageFormat::SVG,
-                'size' => QrImageSize::MEDIUM,
-            ],
-            'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fl%2F1%2Fabc123%2FPOS0001&f=SVG&s=M&cl=magenta',
-        ];
-        yield 'Static - PNG Large' => [
-            'data' => [
-                'payment_profile_id' => $paymentProfileId,
-                'pos_id' => $posId,
-                'format' => QrImageFormat::PNG,
-                'size' => QrImageSize::LARGE,
-            ],
-            'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fl%2F1%2Fabc123%2FPOS0001&f=PNG&s=L&cl=magenta',
-        ];
-    }
+        $tooLong = str_repeat('x', 36);
 
-    #[DataProvider('getGenerateQRCodeWithMetadataData')]
-    public function testGenerateQRCodeWithMetadata(array $data, string|InvalidArgumentException $expected): void
-    {
-        if ($expected instanceof Exception) {
-            $this->expectException(InvalidArgumentException::class);
-            $this->expectExceptionMessage($expected->getMessage());
-        }
-
-        $result = PayconiqQrCodeGenerator::generateQRCodeWithMetadata(
-            paymentProfileId: $data['payment_profile_id'],
-            description: $data['description'],
-            amount: $data['amount'],
-            reference: $data['reference'],
-            format: $data['format'],
-            size: $data['size'],
-        );
-
-        $this->assertEquals($expected, $result);
-    }
-
-    public static function getGenerateQRCodeWithMetadataData(): Iterator
-    {
-        $paymentProfileId = 'abc123';
-        yield 'Metadata - Default with Amount and Reference' => [
-            'data' => [
-                'payment_profile_id' => $paymentProfileId,
-                'description' => null,
-                'amount' => 1000,
-                'reference' => '#123.abc!@',
-                'format' => QrImageFormat::PNG,
-                'size' => QrImageSize::SMALL,
-            ],
-            'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Ft%2F1%2Fabc123%3FA%3D1000%26R%3D%2523123.abc%2521%2540&f=PNG&s=S&cl=magenta',
-        ];
-        yield 'Metadata - SVG Medium with Description, Amount and Reference' => [
-            'data' => [
-                'payment_profile_id' => $paymentProfileId,
-                'description' => 'please pay me',
-                'amount' => 1000,
-                'reference' => '#123.abc!@--%123--',
-                'format' => QrImageFormat::SVG,
-                'size' => QrImageSize::MEDIUM,
-            ],
-            'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Ft%2F1%2Fabc123%3FD%3Dplease%2520pay%2520me%26A%3D1000%26R%3D%2523123.abc%2521%2540--%2525123--&f=SVG&s=M&cl=magenta',
-        ];
-        yield 'Metadata - PNG Large with Amount' => [
-            'data' => [
-                'payment_profile_id' => $paymentProfileId,
-                'description' => null,
-                'amount' => 9900,
-                'reference' => null,
-                'format' => QrImageFormat::PNG,
-                'size' => QrImageSize::LARGE,
-            ],
-            'expected' => 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Ft%2F1%2Fabc123%3FA%3D9900&f=PNG&s=L&cl=magenta',
-        ];
-        yield 'Metadata - Expect Exception for too long description' => [
-            'data' => [
-                'payment_profile_id' => $paymentProfileId,
-                'description' => 'Lorem ipsum dolor sit amet, consectetur adipiscing elit',
-                'amount' => 9900,
-                'reference' => null,
-                'format' => QrImageFormat::PNG,
-                'size' => QrImageSize::LARGE,
-            ],
-            'expected' => new InvalidArgumentException('Description max length is 35 characters'),
-        ];
-        yield 'Metadata - Expect Exception for too small amount' => [
-            'data' => [
-                'payment_profile_id' => $paymentProfileId,
-                'description' => 'xxx',
-                'amount' => 0,
-                'reference' => null,
-                'format' => QrImageFormat::PNG,
-                'size' => QrImageSize::LARGE,
-            ],
-            'expected' => new InvalidArgumentException('Amount must be between 1 - 999999 Euro cents'),
-        ];
-        yield 'Metadata - Expect Exception for too big amount' => [
-            'data' => [
-                'payment_profile_id' => $paymentProfileId,
-                'description' => 'xxx',
-                'amount' => 10000000000,
-                'reference' => null,
-                'format' => QrImageFormat::PNG,
-                'size' => QrImageSize::LARGE,
-            ],
-            'expected' => new InvalidArgumentException('Amount must be between 1 - 999999 Euro cents'),
-        ];
-        yield 'Metadata - Expect Exception for too long reference' => [
-            'data' => [
-                'payment_profile_id' => $paymentProfileId,
-                'description' => 'xxx',
-                'amount' => 9900,
-                'reference' => 'Lorem ipsum dolor sit amet, consectetur adipiscing elit',
-                'format' => QrImageFormat::PNG,
-                'size' => QrImageSize::LARGE,
-            ],
-            'expected' => new InvalidArgumentException('Reference max length is 35 characters'),
-        ];
-    }
-
-    public function testColorArgumentIsDeprecatedButStillApplied(): void
-    {
-        $deprecations = [];
-        set_error_handler(function (int $level, string $message) use (&$deprecations): true {
-            $deprecations[] = $message;
-
-            return true;
-        }, E_USER_DEPRECATED);
-
-        try {
-            $links = [
-                PayconiqQrCodeGenerator::customizePaymentQrLink(
-                    'https://qrcodegenerator.api.bancontact.net/qrcode?c=x',
-                    color: QrImageColor::BLACK,
-                ),
-                PayconiqQrCodeGenerator::generateStaticQRCodeLink('abc123', 'POS0001', color: QrImageColor::BLACK),
-                PayconiqQrCodeGenerator::generateQRCodeWithMetadata(
-                    'abc123',
-                    null,
-                    1000,
-                    null,
-                    QrImageFormat::PNG,
-                    QrImageSize::SMALL,
-                    QrImageColor::BLACK,
-                ),
-                PayconiqQrCodeGenerator::generateStaticQRCodeLink('abc123', 'POS0001'),
-            ];
-        } finally {
-            restore_error_handler();
-        }
-
-        $message = 'Since 2.3, passing $color to %s() is deprecated: it has no effect and is removed in 3.0.';
-        $this->assertSame(
-            [
-                sprintf($message, PayconiqQrCodeGenerator::class . '::customizePaymentQrLink'),
-                sprintf($message, PayconiqQrCodeGenerator::class . '::generateStaticQRCodeLink'),
-                sprintf($message, PayconiqQrCodeGenerator::class . '::generateQRCodeWithMetadata'),
-            ],
-            $deprecations,
-        );
-        $this->assertStringEndsWith('&cl=black', $links[0]);
-        $this->assertStringEndsWith('&cl=black', $links[1]);
-        $this->assertStringEndsWith('&cl=black', $links[2]);
-        $this->assertStringEndsWith('&cl=magenta', $links[3]);
+        yield 'too long description' => [$tooLong, 9900, null, 'Description max length is 35 characters'];
+        yield 'too small amount' => ['xxx', 0, null, 'Amount must be between 1 - 999999 Euro cents'];
+        yield 'too big amount' => ['xxx', 1000000, null, 'Amount must be between 1 - 999999 Euro cents'];
+        yield 'too long reference' => ['xxx', 9900, $tooLong, 'Reference max length is 35 characters'];
     }
 }

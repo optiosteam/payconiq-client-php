@@ -24,16 +24,17 @@ final class PayconiqPathCheckerTest extends TestCase
         $this->checker->checkHeader('http://url.be');
         $this->checker->checkHeader('https://url.be');
         $this->expectException(InvalidHeaderException::class);
+        $this->expectExceptionMessage('"https://payconiq.com/path" must be a valid url.');
         $this->checker->checkHeader('invalid-url');
     }
 
     public function testSupportedHeader(): void
     {
-        $this->assertEquals('https://payconiq.com/path', $this->checker->supportedHeader());
+        self::assertSame('https://payconiq.com/path', $this->checker->supportedHeader());
     }
 
     public function testProtectedHeaderOnly(): void
     {
-        $this->assertFalse($this->checker->protectedHeaderOnly());
+        self::assertFalse($this->checker->protectedHeaderOnly());
     }
 }

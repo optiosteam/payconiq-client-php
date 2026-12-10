@@ -2,27 +2,18 @@
 
 declare(strict_types=1);
 
-ini_set('display_errors', '1');
-ini_set('display_startup_errors', '1');
-error_reporting(E_ALL);
-
-require_once __DIR__ . "/../vendor/autoload.php";
+require_once __DIR__ . '/../vendor/autoload.php';
 
 use Optios\Payconiq\Enum\QrImageFormat;
 use Optios\Payconiq\Enum\QrImageSize;
 use Optios\Payconiq\PayconiqQrCodeGenerator;
 
-//Example 1: customized QR code (defaults are PNG, SMALL)
-
-//e.g. coming from Optios\Payconiq\Resource\Payment\Payment->getQrLink()
+// A payment's QR link (Payment::getQrLink()) in another format or size. The defaults are PNG and SMALL.
 $qrLink = 'https://qrcodegenerator.api.bancontact.net/qrcode?c=https%3A%2F%2Fpay.bancontact.net%2Fpay%2F2%2F73a222xxxxxxxxx00964';
-$customizedQRLink  = PayconiqQrCodeGenerator::customizePaymentQrLink(
-    $qrLink,
-    QrImageFormat::PNG,
-    QrImageSize::EXTRA_LARGE,
-);
-var_dump($customizedQRLink);
+var_dump(PayconiqQrCodeGenerator::customizePaymentQrLink($qrLink, QrImageFormat::SVG, QrImageSize::EXTRA_LARGE));
 
-//Example 2: static QR code
-$staticQRLink = PayconiqQrCodeGenerator::generateStaticQRCodeLink('abc123', 'POS00001');
-var_dump($staticQRLink);
+// A static QR code sticker
+var_dump(PayconiqQrCodeGenerator::generateStaticQRCodeLink('abc123', 'POS00001'));
+
+// A QR code with metadata, for example on a receipt
+var_dump(PayconiqQrCodeGenerator::generateQRCodeWithMetadata('abc123', description: 'Invoice 42', amount: 1500));
